@@ -7,7 +7,7 @@ public final class ReportDomainTest {
     static int checks;
     static void check(boolean value,String label){checks++;if(!value)throw new AssertionError(label);}
     public static void main(String[] args){
-        LocalDate today=LocalDate.of(2026,10,25),start=today.minusDays(12);
+        LocalDate today=LocalDate.of(2026,10,25),start=today.minusDays(12),priced=LocalDate.parse(ReportBudget.PRICE_CHECKED);
         Set<LocalDate> done=new HashSet<>(Arrays.asList(start,start.plusDays(1),start.plusDays(3),today.minusDays(2),today.minusDays(1),today));
         Set<LocalDate> tickets=Set.of(start.plusDays(2));
         ReportFacts f=new ReportFacts(start,today,done,tickets);
@@ -25,24 +25,34 @@ public final class ReportDomainTest {
         Set<LocalDate> polluted=Set.of(start.minusDays(1),today.plusDays(1),today);
         check(new ReportFacts(start,today,polluted,Set.of()).total==1,"out of bounds excluded");
         for(int input=1;input<=ReportBudget.INPUT_LIMIT;input+=37){
-            ReportBudget.Reservation reserve=ReportBudget.reserve(input,today);
+            ReportBudget.Reservation reserve=ReportBudget.reserve(input,priced);
             check(reserve.maxOutput()>=6000&&reserve.maxOutput()<=ReportBudget.DESIRED_OUTPUT,"output allowance");
             check(reserve.reservedYen().compareTo(new BigDecimal("300"))<=0,"reserve never above cap");
             BigDecimal actual=ReportBudget.estimate(input,reserve.maxOutput(),0);
             check(actual.compareTo(reserve.reservedYen())<=0,"actual cost within reservation");
         }
-        try{ReportBudget.reserve(16001,today);throw new AssertionError("unbounded input");}catch(IllegalArgumentException good){checks++;}
-        try{ReportBudget.reserve(100,today.plusDays(31));throw new AssertionError("stale price");}catch(IllegalArgumentException good){checks++;}
+        try{ReportBudget.reserve(16001,priced);throw new AssertionError("unbounded input");}catch(IllegalArgumentException good){checks++;}
+        try{ReportBudget.reserve(100,priced.plusDays(31));throw new AssertionError("stale price");}catch(IllegalArgumentException good){checks++;}
+        try{ReportBudget.reserve(100,priced.minusDays(1));throw new AssertionError("price before check date");}catch(IllegalArgumentException good){checks++;}
+        check(ReportBudget.reserve(100,priced.plusDays(ReportBudget.PRICE_VALID_DAYS)).maxOutput()>=6000,"last valid day still generates");
+        check(ReportBudget.priceExpires().equals(priced.plusDays(30)),"price deadline is 30 days after check");
+        check(ReportBudget.priceNotice(priced)==null,"no notice right after price check");
+        check(ReportBudget.priceNotice(ReportBudget.priceExpires().minusDays(8))==null,"no notice 8 days before deadline");
+        String soon=ReportBudget.priceNotice(ReportBudget.priceExpires().minusDays(7));
+        check(soon!=null&&soon.contains("あと7日"),"notice starts 7 days before deadline");
+        check(ReportBudget.priceNotice(ReportBudget.priceExpires()).contains("今日まで"),"deadline day notice");
+        check(ReportBudget.priceNotice(ReportBudget.priceExpires().plusDays(1)).contains("停止しています"),"expired notice");
+        check(ReportBudget.priceDaysLeft(ReportBudget.priceExpires().plusDays(1))<0,"expired days negative");
         check(ReportBudget.estimate(1000,100,1000).compareTo(ReportBudget.ceiling(1000,100))<=0,"cache writes counted once");
         check(ReportBudget.MODEL.equals("gpt-6.1-sol"),"requested model contract");
         check(ReportBudget.estimate(1000,1000,0).compareTo(new BigDecimal("3.12"))==0,"Sol uncached token prices and FX margin");
         check(ReportBudget.estimate(1000,1000,1000).compareTo(new BigDecimal("3.90"))==0,"Sol highest cache-write price counted once");
-        check(ReportBudget.reserve(16000,today).maxOutput()==20000,"Sol preserves full output allowance");
-        check(ReportBudget.reserve(16000,today).reservedYen().compareTo(new BigDecimal("72.80"))==0,"Sol worst reservation below 300 yen");
+        check(ReportBudget.reserve(16000,priced).maxOutput()==20000,"Sol preserves full output allowance");
+        check(ReportBudget.reserve(16000,priced).reservedYen().compareTo(new BigDecimal("72.80"))==0,"Sol worst reservation below 300 yen");
         for(ReportBudget.Model m:ReportBudget.MODELS)for(int limit=100;limit<=1000;limit+=50)for(int input:new int[]{1,8000,16000}){
             ReportBudget.Options options=new ReportBudget.Options(m.id(),limit);
             try{
-                ReportBudget.Reservation r=ReportBudget.reserve(options,input,today);
+                ReportBudget.Reservation r=ReportBudget.reserve(options,input,priced);
                 check(r.reservedYen().compareTo(new BigDecimal(limit))<=0,"each selected model respects selected cap");
                 check(r.maxOutput()>=6000&&r.maxOutput()<=20000,"no extra output to spend budget");
                 check(ReportBudget.estimate(m.id(),input,r.maxOutput(),input).compareTo(r.reservedYen())<=0,"cache writes fit per-model reserve");
@@ -67,7 +77,7 @@ public final class ReportDomainTest {
             check(r.high().compareTo(new BigDecimal(high[model][k]))==0,"scenario high uses same published input prices");
             check(r.label().equals(labels[model][k]),"readable currency range and rounding");
             ReportBudget.Options o=new ReportBudget.Options(ids[model],300,depth);
-            ReportBudget.Reservation reservation=ReportBudget.reserve(o,8000,today);
+            ReportBudget.Reservation reservation=ReportBudget.reserve(o,8000,priced);
             check(reservation.reservedYen().compareTo(new BigDecimal("300"))<=0,"guide does not change paid ceiling");
         }
         String[] overallLabels={"約0.3〜1.5円 / 回","約6〜30円 / 回","約30〜150円 / 回"};
