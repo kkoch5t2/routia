@@ -106,6 +106,12 @@ final class ReportRunner {
             if(!"completed".equals(response.optString("status")))throw new IOException("生成が完了しませんでした");
             JSONObject result=new JSONObject(ReportData.text(response));complete(c,db,item.id(),result,estimate);
         }catch(Exception failure){
+            if(submitted&&failure instanceof ReportApiError rejected&&rejected.rejectedBeforeGeneration()){
+                // The provider answered with a status that rejects the request before generation, so no fee was charged.
+                // Release the reservation so the person may approve a new manual attempt; never resend automatically.
+                db.releaseRejected(item.id(),"APIがリクエストを受け付けませんでした（"+rejected.status+"）。生成は行われず、料金は発生していません。キー・利用上限・設定を確認してから、料金を確認して作り直せます。");
+                return;
+            }
             String message=submitted?"生成結果を確認できなかったため停止しました。費用が発生している可能性があるため、自動再送はしません。":"接続・キー・料金情報を確認してください。有料生成は開始していません。";
             if(!submitted&&failure instanceof IllegalArgumentException)message=failure.getMessage();
             if(submitted)db.finish(item.id(),"stopped","",message,estimate);
@@ -127,7 +133,7 @@ final class ReportRunner {
             connection.setRequestMethod("POST");connection.setRequestProperty("Authorization","Bearer "+key);connection.setRequestProperty("Content-Type","application/json");
             connection.setDoOutput(true);byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);connection.setFixedLengthStreamingMode(bytes.length);
             try(OutputStream out=connection.getOutputStream()){out.write(bytes);}
-            int status=connection.getResponseCode();if(status<200||status>=300)throw new IOException("API接続を確認してください ("+status+")");
+            int status=connection.getResponseCode();if(status<200||status>=300)throw new ReportApiError(status);
             try(InputStream in=connection.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
                 byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>2_000_000)throw new IOException("Response too large");out.write(buffer,0,n);}
                 return new JSONObject(out.toString(StandardCharsets.UTF_8.name()));
