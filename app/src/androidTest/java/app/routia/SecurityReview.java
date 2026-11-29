@@ -46,6 +46,7 @@ final class SecurityReview {
             scenario("newly-approved",()->ReportSettings.saveKey(c,SECOND),true,false,false);
             scenario("unchanged",()->{},false,true,false);
             scenario("unknown-response",()->{},false,true,true);
+            rejectedResponses();
             check(Store.get(c).level(habit,LocalDate.now())==1,"habit records survive key changes");
             ReportSettings.setFeatureEnabled(c,false);
             ReportSettings.saveKey(c,FIRST);
@@ -114,6 +115,36 @@ final class SecurityReview {
             else if(!expectPaid)check(result.state().equals("stopped")&&result.reserved()==0,name+": stopped before fee reservation");
             else if(uncertain)check(result.state().equals("stopped")&&result.reserved()>0&&!db.retryUnsent(id),"unknown response never retries");
             else check(result.state().equals("complete")&&!result.result().isEmpty(),"unchanged credentials can still save a review");
+        }
+    }
+    /** Explicit pre-generation rejections release the fee reservation for a newly approved manual attempt only. */
+    private void rejectedResponses()throws Exception{
+        ReportSettings.saveKey(c,FIRST);
+        int[] statuses={400,401,429,500,503};
+        for(int status:statuses){
+            boolean free=ReportApiError.rejectedBeforeGeneration(status);
+            try(ReportStore db=new ReportStore(c)){
+                long id=db.enqueue(habit,"security-status-"+status,"QA","{}");
+                check(db.confirmManual(id,ReportSettings.options(c))&&db.claim(id),status+": prepared approved request");
+                AtomicInteger paid=new AtomicInteger();
+                ReportRunner.Transport transport=(path,key,request)->{
+                    if(path.equals("responses/input_tokens"))return new JSONObject().put("input_tokens",1000);
+                    paid.incrementAndGet();throw new ReportApiError(status);
+                };
+                ReportRunner.generate(c,db,db.item(id),transport);
+                ReportStore.Item result=db.item(id);
+                check(paid.get()==1,status+": exactly one paid submission");
+                check(result.state().equals("stopped")&&result.result().isEmpty(),status+": stopped without a saved review");
+                if(free){
+                    check(result.reserved()==0&&result.estimated()==0&&result.problem().contains(""+status),status+": rejected request releases its reservation");
+                    check(db.next(false)==null,status+": rejected request is never queued again automatically");
+                    check(db.confirmManual(id,ReportSettings.options(c))&&db.item(id).state().equals("queued"),status+": new manual consent can regenerate the week");
+                    db.cancelUnsent(habit);
+                }else{
+                    check(result.reserved()>0&&!db.retryUnsent(id)&&!db.confirmManual(id,ReportSettings.options(c)),status+": uncertain server error stays non-retryable");
+                }
+                check(!db.releaseRejected(id,"again"),status+": only a sending request can be released");
+            }
         }
     }
     private MotionEvent touch(View v,int action,int flags){

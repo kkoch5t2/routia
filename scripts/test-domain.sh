@@ -33,6 +33,9 @@ java -cp build/domain-tests RaisedArmsTest
 javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/ReportFacts.java app/src/main/java/app/routia/ReportBudget.java app/src/main/java/app/routia/ReportDetail.java tests/ReportDomainTest.java
 java -cp build/domain-tests ReportDomainTest
 
+javac -cp build/domain-tests -d build/domain-tests tests/ReportBillingTest.java
+java -cp build/domain-tests ReportBillingTest
+
 
 javac -d build/domain-tests app/src/main/java/app/routia/ReportChartData.java tests/ReportChartDataTest.java
 java -cp build/domain-tests ReportChartDataTest
@@ -42,3 +45,6 @@ java -cp build/domain-tests ReportProgressionTest
 
 javac -d build/domain-tests app/src/main/java/app/routia/ReportCatalog.java tests/ReportCatalogTest.java
 java -cp build/domain-tests ReportCatalogTest
+
+javac -d build/domain-tests app/src/main/java/app/routia/ReportApiError.java tests/ReportApiErrorTest.java
+java -cp build/domain-tests ReportApiErrorTest

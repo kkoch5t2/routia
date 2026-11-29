@@ -118,6 +118,11 @@ final class ReportStore extends SQLiteOpenHelper {
         // A cancelled attempt must not overwrite a newly approved queued retry.
         getWritableDatabase().update("reports",v,"id=? AND state='counting' AND reserved=0",new String[]{""+id});
     }
+    /** Only for a paid request the provider explicitly rejected before generation (no fee); see ReportApiError. */
+    boolean releaseRejected(long id,String problem){
+        ContentValues v=new ContentValues();v.put("state","stopped");v.put("problem",problem);v.put("reserved",0);v.put("estimated",0);
+        return getWritableDatabase().update("reports",v,"id=? AND state='sending'",new String[]{""+id})==1;
+    }
     boolean sending(long id,double reserve){ContentValues v=new ContentValues();v.put("state","sending");v.put("reserved",reserve);v.put("sent_at",System.currentTimeMillis());return getWritableDatabase().update("reports",v,"id=? AND state='counting'",new String[]{""+id})==1;}
     void finish(long id,String state,String result,String problem,double estimate){
         ContentValues v=new ContentValues();v.put("state",state);v.put("result",result);v.put("problem",problem);v.put("estimated",estimate);if(state.equals("complete"))v.put("completed_at",System.currentTimeMillis());
