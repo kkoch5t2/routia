@@ -48,6 +48,7 @@ final class ReportRunner {
         if(!ReportSettings.active(context,habit.id())||!approved.equals(ReportSettings.options(context)))
             throw new IllegalArgumentException("設定が変わりました。もう一度確認してください");
         try(ReportStore db=new ReportStore(context)){
+            ReportBudget.requireMonthlyRoom(approved.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()));
             android.database.sqlite.SQLiteDatabase sql=db.getWritableDatabase();sql.beginTransaction();
             try{
                 long id=db.enqueue(habit.id(),Rules.week(LocalDate.now()).toString(),habit.goal(),ReportData.snapshot(Store.get(context),habit,LocalDate.now(),db).toString());
@@ -79,6 +80,7 @@ final class ReportRunner {
                 options=ReportSettings.options(c);
                 if(item.manual()&&(!item.model().equals(options.model())||item.budget()!=options.limitYen()||!item.detail().equals(options.detail().id)))
                     throw new IllegalArgumentException("確認後にモデル・上限・詳しさが変わったため停止しました。もう一度料金を確認してください");
+                ReportBudget.requireMonthlyRoom(options.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()));
                 if(!db.recordOptions(item.id(),options))throw new IOException("レポートが取り消されました");
                 credential=ReportSettings.credential(c);if(credential.value.isEmpty())throw new IOException("APIキーが未設定です");
             }
@@ -90,6 +92,8 @@ final class ReportRunner {
                 .put("reasoning",new JSONObject().put("effort","medium").put("mode","standard"));
             synchronized(ReportSettings.class){
                 if(!ReportSettings.active(c,item.habit())||!options.equals(ReportSettings.options(c))||!ReportSettings.currentCredential(c,credential))throw new IllegalArgumentException("設定が変わったため、有料生成前に停止しました");
+                // The monthly cap is checked against the full reservation in the same lock as the send transition.
+                ReportBudget.checkMonthly(options.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()),budget.reservedYen());
                 if(!db.sending(item.id(),budget.reservedYen().doubleValue()))throw new IOException("レポートが取り消されました");
             }
             // After this point the provider may charge, even if the connection drops. Never retry automatically.

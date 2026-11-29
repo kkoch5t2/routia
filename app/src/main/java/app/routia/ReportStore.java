@@ -9,11 +9,11 @@ import java.util.*;
 final class ReportStore extends SQLiteOpenHelper {
     record Item(long id,long habit,String week,String goal,String snapshot,String result,String state,String problem,double reserved,double estimated,String created,String model,int budget,boolean manual,String detail,long completedAt,boolean notified) {}
     ReportStore(Context c){this(c,"routia-reports.db");}
-    ReportStore(Context c,String name){super(c,name,null,4);}
+    ReportStore(Context c,String name){super(c,name,null,5);}
     @Override public void onCreate(SQLiteDatabase db){
-        db.execSQL("CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,habit INTEGER NOT NULL,week TEXT NOT NULL,goal TEXT NOT NULL,snapshot TEXT NOT NULL,result TEXT NOT NULL DEFAULT '',state TEXT NOT NULL DEFAULT 'queued',problem TEXT NOT NULL DEFAULT '',reserved REAL NOT NULL DEFAULT 0,estimated REAL NOT NULL DEFAULT 0,requested INTEGER NOT NULL DEFAULT 0,model TEXT NOT NULL DEFAULT '',budget INTEGER NOT NULL DEFAULT 0,detail TEXT NOT NULL DEFAULT '',completed_at INTEGER NOT NULL DEFAULT 0,notified INTEGER NOT NULL DEFAULT 0,created TEXT NOT NULL,UNIQUE(habit,week))");
+        db.execSQL("CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,habit INTEGER NOT NULL,week TEXT NOT NULL,goal TEXT NOT NULL,snapshot TEXT NOT NULL,result TEXT NOT NULL DEFAULT '',state TEXT NOT NULL DEFAULT 'queued',problem TEXT NOT NULL DEFAULT '',reserved REAL NOT NULL DEFAULT 0,estimated REAL NOT NULL DEFAULT 0,requested INTEGER NOT NULL DEFAULT 0,model TEXT NOT NULL DEFAULT '',budget INTEGER NOT NULL DEFAULT 0,detail TEXT NOT NULL DEFAULT '',completed_at INTEGER NOT NULL DEFAULT 0,notified INTEGER NOT NULL DEFAULT 0,sent_at INTEGER NOT NULL DEFAULT 0,created TEXT NOT NULL,UNIQUE(habit,week))");
     }
-    @Override public void onUpgrade(SQLiteDatabase db,int old,int next){if(old<2){db.execSQL("ALTER TABLE reports ADD COLUMN model TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE reports ADD COLUMN budget INTEGER NOT NULL DEFAULT 0");}if(old<3)db.execSQL("ALTER TABLE reports ADD COLUMN detail TEXT NOT NULL DEFAULT ''");if(old<4){db.execSQL("ALTER TABLE reports ADD COLUMN completed_at INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE reports ADD COLUMN notified INTEGER NOT NULL DEFAULT 0");}}
+    @Override public void onUpgrade(SQLiteDatabase db,int old,int next){if(old<2){db.execSQL("ALTER TABLE reports ADD COLUMN model TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE reports ADD COLUMN budget INTEGER NOT NULL DEFAULT 0");}if(old<3)db.execSQL("ALTER TABLE reports ADD COLUMN detail TEXT NOT NULL DEFAULT ''");if(old<4){db.execSQL("ALTER TABLE reports ADD COLUMN completed_at INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE reports ADD COLUMN notified INTEGER NOT NULL DEFAULT 0");}if(old<5)db.execSQL("ALTER TABLE reports ADD COLUMN sent_at INTEGER NOT NULL DEFAULT 0");}
     @Override public void onOpen(SQLiteDatabase db){
         super.onOpen(db);
         if(!db.isReadOnly())db.execSQL("CREATE INDEX IF NOT EXISTS reports_catalog_completed ON reports(state,completed_at DESC,id DESC,habit)");
@@ -123,7 +123,7 @@ final class ReportStore extends SQLiteOpenHelper {
         ContentValues v=new ContentValues();v.put("state","stopped");v.put("problem",problem);v.put("reserved",0);v.put("estimated",0);
         return getWritableDatabase().update("reports",v,"id=? AND state='sending'",new String[]{""+id})==1;
     }
-    boolean sending(long id,double reserve){ContentValues v=new ContentValues();v.put("state","sending");v.put("reserved",reserve);return getWritableDatabase().update("reports",v,"id=? AND state='counting'",new String[]{""+id})==1;}
+    boolean sending(long id,double reserve){ContentValues v=new ContentValues();v.put("state","sending");v.put("reserved",reserve);v.put("sent_at",System.currentTimeMillis());return getWritableDatabase().update("reports",v,"id=? AND state='counting'",new String[]{""+id})==1;}
     void finish(long id,String state,String result,String problem,double estimate){
         ContentValues v=new ContentValues();v.put("state",state);v.put("result",result);v.put("problem",problem);v.put("estimated",estimate);if(state.equals("complete"))v.put("completed_at",System.currentTimeMillis());
         getWritableDatabase().update("reports",v,"id=? AND state<>'complete'",new String[]{""+id});
@@ -149,6 +149,20 @@ final class ReportStore extends SQLiteOpenHelper {
     void releaseNotice(long id){ContentValues v=new ContentValues();v.put("notified",0);getWritableDatabase().update("reports",v,"id=?",new String[]{""+id});}
     void recoverInterrupted(){
         getWritableDatabase().execSQL("UPDATE reports SET state='stopped',problem='通信結果を確認できなかったため停止しました。自動で再送しません。' WHERE state IN ('sending','counting')");
+    }
+    /**
+     * Amount committed in the local calendar month of {@code day}: every row that reached paid submission,
+     * across all goals. Rows sent before v5 have no send time and fall back to their local enqueue month.
+     */
+    java.math.BigDecimal monthUsed(LocalDate day,ZoneId zone){
+        YearMonth month=YearMonth.from(day);
+        long start=month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli(),end=month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        java.math.BigDecimal used=java.math.BigDecimal.ZERO;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT state,reserved,estimated FROM reports WHERE reserved>0 AND ((sent_at>=? AND sent_at<?) OR (sent_at=0 AND substr(created,1,7)=?))",
+            new String[]{""+start,""+end,month.toString()})){
+            while(c.moveToNext())used=used.add(ReportBudget.committed(c.getString(0),c.getDouble(1),c.getDouble(2)));
+        }
+        return used;
     }
     void dropHabit(long habit){getWritableDatabase().delete("reports","habit=?",new String[]{""+habit});}
     boolean retryUnsent(long id){
