@@ -42,3 +42,6 @@ java -cp build/domain-tests ReportProgressionTest
 
 javac -d build/domain-tests app/src/main/java/app/routia/ReportCatalog.java tests/ReportCatalogTest.java
 java -cp build/domain-tests ReportCatalogTest
+
+javac -d build/domain-tests app/src/main/java/app/routia/ReportApiError.java tests/ReportApiErrorTest.java
+java -cp build/domain-tests ReportApiErrorTest
