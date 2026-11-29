@@ -47,6 +47,7 @@ public final class ReportSettingsActivity extends ReportScreenActivity {
         LinearLayout root=screenRoot();root.addView(screenHeader("共通設定"));
         scroll=new ScrollView(activity);body=Ui.col(activity);body.setPadding(dp(20),dp(5),dp(20),dp(24));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout purpose=card("未達の出費を、自分への戒めに。");
+        String priceNotice=ReportBudget.priceNotice(java.time.LocalDate.now());if(priceNotice!=null){text(purpose,priceNotice,14,Ui.RED,true);gap(purpose,8);}
         text(purpose,"「やらなければ、お金がかかる」を続ける動機にする機能です。",16,Ui.GREEN,true);gap(purpose,8);
         note(purpose,"未達が続いたときのAPI利用料を戒めとし、その出費で次に続けるための分析レポートを作ります。");
 

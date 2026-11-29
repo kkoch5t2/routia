@@ -9,7 +9,9 @@ public final class ReportBudget {
     public static final int LIMIT_YEN=300, MIN_YEN=100, MAX_YEN=1000, STEP_YEN=50, INPUT_LIMIT=16000, DESIRED_OUTPUT=20000;
     /** Monthly cap on paid submissions per local calendar month, counted when a request is sent. */
     public static final int MONTHLY_LIMIT_YEN=1500, MONTHLY_MIN_YEN=500, MONTHLY_MAX_YEN=10000, MONTHLY_STEP_YEN=500;
-    public static final String MODEL="gpt-6.1-sol", PRICE_CHECKED="2026-10-25";
+    public static final String MODEL="gpt-6.1-sol", PRICE_CHECKED="2026-11-28";
+    /** Paid generation stops after this many days; the notice starts PRICE_WARN_DAYS before. */
+    public static final int PRICE_VALID_DAYS=30, PRICE_WARN_DAYS=7;
     public static final BigDecimal YEN_PER_USD=new BigDecimal("200"), MARGIN=new BigDecimal("1.30");
     private static final BigDecimal MILLION=new BigDecimal("1000000");
     public record Model(String id,String label,String detail,BigDecimal input,BigDecimal write,BigDecimal output) {}
@@ -53,10 +55,22 @@ public final class ReportBudget {
     }
     public static Model model(String id) {for(Model m:MODELS)if(m.id().equals(id))return m;throw new IllegalArgumentException("モデルの設定を確認してください");}
     public static Options defaults(){return new Options(MODEL,LIMIT_YEN);}
+    public static LocalDate priceExpires(){return LocalDate.parse(PRICE_CHECKED).plusDays(PRICE_VALID_DAYS);}
+    public static boolean priceValid(LocalDate now){return !now.isBefore(LocalDate.parse(PRICE_CHECKED))&&!now.isAfter(priceExpires());}
+    /** Days until paid generation stops (0 = last usable day, negative = already stopped). */
+    public static long priceDaysLeft(LocalDate now){return java.time.temporal.ChronoUnit.DAYS.between(now,priceExpires());}
+    /** Advance notice for the price-check deadline, or null while it is not yet near. */
+    public static String priceNotice(LocalDate now){
+        String date=priceExpires().getMonthValue()+"/"+priceExpires().getDayOfMonth();
+        if(!priceValid(now))return "⚠️ 料金情報の確認期限（"+date+"）を過ぎたため、有料生成を停止しています。アプリの更新が必要です。";
+        long left=priceDaysLeft(now);
+        if(left>PRICE_WARN_DAYS)return null;
+        return "⚠️ 料金情報の確認期限は"+date+"です（"+(left==0?"今日まで":"あと"+left+"日")+"）。期限を過ぎると、アプリを更新するまで有料生成は停止します。";
+    }
     public record Reservation(int maxOutput, BigDecimal reservedYen) {}
     public static Reservation reserve(int inputTokens,LocalDate now){return reserve(defaults(),inputTokens,now);}
     public static Reservation reserve(Options options,int inputTokens,LocalDate now) {
-        if(now.isBefore(LocalDate.parse(PRICE_CHECKED))||now.isAfter(LocalDate.parse(PRICE_CHECKED).plusDays(30)))
+        if(!priceValid(now))
             throw new IllegalArgumentException("料金情報の更新が必要です。更新するまで有料生成は停止します");
         if(inputTokens<1||inputTokens>INPUT_LIMIT)throw new IllegalArgumentException("記録が多いため、送信する期間を短くしてください");
         Model m=model(options.model());
