@@ -23,3 +23,4 @@ run_suite() {
 run_suite focus-store 'isolated ticket/midnight-timer'
 run_suite reminders 'reminder count/time/alarm/UI'
 run_suite csv-export 'habit history CSV'
+run_suite report-billing 'paid report billing state'
