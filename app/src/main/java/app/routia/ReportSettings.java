@@ -55,7 +55,7 @@ final class ReportSettings {
     }
     static boolean configured(Context c){return !prefs(c).getString("key_cipher","").isEmpty();}
     static ReportBudget.Options options(Context c){
-        return new ReportBudget.Options(prefs(c).getString("model",ReportBudget.MODEL),prefs(c).getInt("limit_yen",ReportBudget.LIMIT_YEN),ReportDetail.fromId(prefs(c).getString("detail","standard")));
+        return new ReportBudget.Options(prefs(c).getString("model",ReportBudget.MODEL),prefs(c).getInt("limit_yen",ReportBudget.LIMIT_YEN),ReportDetail.fromId(prefs(c).getString("detail","standard")),prefs(c).getInt("monthly_limit_yen",ReportBudget.MONTHLY_LIMIT_YEN));
     }
     static boolean habitEnabled(Context c,long habit){return prefs(c).getBoolean("habit_enabled_"+habit,false);}
     /** One-time migration preserves previously approved targets; new installations start off. */
@@ -81,8 +81,13 @@ final class ReportSettings {
         catch(java.time.DateTimeException e){return java.time.LocalDate.now().plusDays(1);}
     }
     static boolean enabled(Context c){if(!featureEnabled(c)||!configured(c))return false;for(Store.Habit h:Store.get(c).habits())if(habitEnabled(c,h.id()))return true;return false;}
+    /** Paid amount already committed this local calendar month, across every goal. */
+    static java.math.BigDecimal monthUsed(Context c){
+        try(ReportStore db=new ReportStore(c)){return db.monthUsed(java.time.LocalDate.now(),java.time.ZoneId.systemDefault());}
+    }
     static synchronized void saveOptions(Context c,ReportBudget.Options options,java.util.Map<Long,Boolean> targets){
-        SharedPreferences.Editor e=prefs(c).edit().putBoolean("feature_enabled",featureEnabled(c)).putString("model",options.model()).putInt("limit_yen",options.limitYen()).putString("detail",options.detail().id).remove("automatic");
+        options.requireConsistent();
+        SharedPreferences.Editor e=prefs(c).edit().putBoolean("feature_enabled",featureEnabled(c)).putString("model",options.model()).putInt("limit_yen",options.limitYen()).putString("detail",options.detail().id).putInt("monthly_limit_yen",options.monthlyYen()).remove("automatic");
         for(java.util.Map.Entry<Long,Boolean> t:targets.entrySet()){
             if(Store.get(c).habit(t.getKey())==null)continue;
             if(t.getValue()&&!habitEnabled(c,t.getKey()))e.putString("habit_from_"+t.getKey(),java.time.LocalDate.now().plusDays(1).toString());

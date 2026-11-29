@@ -128,6 +128,7 @@ public final class ReportActivity extends ReportScreenActivity {
         ReportBudget.Options options=ReportSettings.options(activity);
         paragraph(controls,ReportBudget.model(options.model()).label()+" · 1回の上限 "+options.limitYen()+"円相当 · "+options.detail().label);
         paragraph(controls,"金額の目安（仮条件）："+ReportBudget.referenceLabel(options.model(),options.detail())+"。実測前の試算です。");
+        paragraph(controls,ReportConsent.monthly(options,ReportSettings.monthUsed(activity)));
         gap(controls,8);
         if(job!=null&&(job.state().equals("complete")||job.reserved()>0||job.state().equals("queued")||job.state().equals("counting")||job.state().equals("sending"))){
             paragraph(controls,job.state().equals("complete")?"今週分は作成済みです。追加の有料生成は行いません。":job.state().equals("stopped")?"送信結果を確認できず停止しています。費用が発生した可能性があるため再送しません。":"今週分の処理を準備・実行中です。");
@@ -229,7 +230,7 @@ public final class ReportActivity extends ReportScreenActivity {
             try{
                 selected=ReportRunner.enqueue(activity,habit,approved);ReportRunner.work(activity,null);render();
             }catch(JSONException|IllegalArgumentException e){
-                Toast.makeText(activity,"対象目標・設定・今週の生成状況を確認してください",Toast.LENGTH_LONG).show();render();
+                Toast.makeText(activity,e instanceof IllegalArgumentException&&e.getMessage()!=null?e.getMessage():"対象目標・設定・今週の生成状況を確認してください",Toast.LENGTH_LONG).show();render();
             }
         });
         consentDialog.setOnDismissListener(d->consentDialog=null);

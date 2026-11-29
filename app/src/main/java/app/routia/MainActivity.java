@@ -687,7 +687,7 @@ public class MainActivity extends Activity {
         sub(analysis,"未達が続いたらAIの利用料がかかる。その出費を戒めとして、次に続けるための短いレポートを作ります。");
         space(analysis,12);reviewFeatureControls(analysis);ReportBudget.Options reportOptions=ReportSettings.options(this);
         long reportTargets=store.habits().stream().filter(h->ReportSettings.habitEnabled(this,h.id())).count();
-        sub(analysis,"選択済み："+reportTargets+"目標 · "+ReportBudget.model(reportOptions.model()).label()+"\n上限"+reportOptions.limitYen()+"円 / 回 · API実費のみ");
+        sub(analysis,"選択済み："+reportTargets+"目標 · "+ReportBudget.model(reportOptions.model()).label()+"\n上限"+reportOptions.limitYen()+"円 / 回 · "+String.format(java.util.Locale.JAPAN,"%,d",reportOptions.monthlyYen())+"円 / 月 · API実費のみ");
         space(analysis,14);analysis.addView(button("継続レビューの共通設定",true,()->openReportSettings()));
         space(analysis,8);sub(analysis,"APIキーはここから1回だけ設定。対象は目標ごとに選べます。全体オフでは、共通設定を保存しても生成しません。送信済みの処理は取り消せません。");
         LinearLayout learn=card(content);learn.addView(text("🧠 ちょっとだけ、習慣の科学。",20,INK,true));space(learn,12);for(int i=0;i<Learn.TIPS.length;i++){final int at=i;learn.addView(button(Learn.TIPS[i][0],false,()->Learn.show(this,at)));space(learn,7);}
