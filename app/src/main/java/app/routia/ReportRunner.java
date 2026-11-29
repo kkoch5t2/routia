@@ -48,6 +48,7 @@ final class ReportRunner {
         if(!ReportSettings.active(context,habit.id())||!approved.equals(ReportSettings.options(context)))
             throw new IllegalArgumentException("設定が変わりました。もう一度確認してください");
         try(ReportStore db=new ReportStore(context)){
+            ReportBudget.requireMonthlyRoom(approved.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()));
             android.database.sqlite.SQLiteDatabase sql=db.getWritableDatabase();sql.beginTransaction();
             try{
                 long id=db.enqueue(habit.id(),Rules.week(LocalDate.now()).toString(),habit.goal(),ReportData.snapshot(Store.get(context),habit,LocalDate.now(),db).toString());
@@ -79,6 +80,7 @@ final class ReportRunner {
                 options=ReportSettings.options(c);
                 if(item.manual()&&(!item.model().equals(options.model())||item.budget()!=options.limitYen()||!item.detail().equals(options.detail().id)))
                     throw new IllegalArgumentException("確認後にモデル・上限・詳しさが変わったため停止しました。もう一度料金を確認してください");
+                ReportBudget.requireMonthlyRoom(options.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()));
                 if(!db.recordOptions(item.id(),options))throw new IOException("レポートが取り消されました");
                 credential=ReportSettings.credential(c);if(credential.value.isEmpty())throw new IOException("APIキーが未設定です");
             }
@@ -90,6 +92,8 @@ final class ReportRunner {
                 .put("reasoning",new JSONObject().put("effort","medium").put("mode","standard"));
             synchronized(ReportSettings.class){
                 if(!ReportSettings.active(c,item.habit())||!options.equals(ReportSettings.options(c))||!ReportSettings.currentCredential(c,credential))throw new IllegalArgumentException("設定が変わったため、有料生成前に停止しました");
+                // The monthly cap is checked against the full reservation in the same lock as the send transition.
+                ReportBudget.checkMonthly(options.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()),budget.reservedYen());
                 if(!db.sending(item.id(),budget.reservedYen().doubleValue()))throw new IOException("レポートが取り消されました");
             }
             // After this point the provider may charge, even if the connection drops. Never retry automatically.
@@ -106,6 +110,12 @@ final class ReportRunner {
             if(!"completed".equals(response.optString("status")))throw new IOException("生成が完了しませんでした");
             JSONObject result=new JSONObject(ReportData.text(response));complete(c,db,item.id(),result,estimate);
         }catch(Exception failure){
+            if(submitted&&failure instanceof ReportApiError rejected&&rejected.rejectedBeforeGeneration()){
+                // The provider answered with a status that rejects the request before generation, so no fee was charged.
+                // Release the reservation so the person may approve a new manual attempt; never resend automatically.
+                db.releaseRejected(item.id(),"APIがリクエストを受け付けませんでした（"+rejected.status+"）。生成は行われず、料金は発生していません。キー・利用上限・設定を確認してから、料金を確認して作り直せます。");
+                return;
+            }
             String message=submitted?"生成結果を確認できなかったため停止しました。費用が発生している可能性があるため、自動再送はしません。":"接続・キー・料金情報を確認してください。有料生成は開始していません。";
             if(!submitted&&failure instanceof IllegalArgumentException)message=failure.getMessage();
             if(submitted)db.finish(item.id(),"stopped","",message,estimate);
@@ -127,7 +137,7 @@ final class ReportRunner {
             connection.setRequestMethod("POST");connection.setRequestProperty("Authorization","Bearer "+key);connection.setRequestProperty("Content-Type","application/json");
             connection.setDoOutput(true);byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);connection.setFixedLengthStreamingMode(bytes.length);
             try(OutputStream out=connection.getOutputStream()){out.write(bytes);}
-            int status=connection.getResponseCode();if(status<200||status>=300)throw new IOException("API接続を確認してください ("+status+")");
+            int status=connection.getResponseCode();if(status<200||status>=300)throw new ReportApiError(status);
             try(InputStream in=connection.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
                 byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>2_000_000)throw new IOException("Response too large");out.write(buffer,0,n);}
                 return new JSONObject(out.toString(StandardCharsets.UTF_8.name()));

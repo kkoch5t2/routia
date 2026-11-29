@@ -85,6 +85,25 @@ public final class ReportDomainTest {
         check(ReportBudget.referenceRange(ReportBudget.MODEL,ReportDetail.DETAILED).high().compareTo(ReportBudget.ceiling(ReportBudget.MODEL,16000,20000))<0,"scenario endpoint differs from maximum processing cost");
         try{ReportBudget.referenceRange("unknown-model",ReportDetail.STANDARD);throw new AssertionError("unknown guide model");}catch(IllegalArgumentException expected){checks++;}
         check(ReportBudget.ceiling("gpt-6-astra",16000,20000).compareTo(new BigDecimal("364.00"))==0,"Astra separate highest cache rate");
+        // Monthly cap across all goals.
+        ReportBudget.Options monthlyDefault=ReportBudget.defaults();
+        check(monthlyDefault.monthlyYen()==ReportBudget.MONTHLY_LIMIT_YEN&&ReportBudget.MONTHLY_LIMIT_YEN==1500,"monthly cap default");
+        check(new ReportBudget.Options(ReportBudget.MODEL,300,ReportDetail.STANDARD).equals(monthlyDefault),"legacy options default the monthly cap");
+        check(!new ReportBudget.Options(ReportBudget.MODEL,300,ReportDetail.STANDARD,2000).equals(monthlyDefault),"monthly cap is part of approved options");
+        for(int bad:new int[]{0,499,750,10001,10500})try{new ReportBudget.Options(ReportBudget.MODEL,300,ReportDetail.STANDARD,bad);throw new AssertionError("monthly range "+bad);}catch(IllegalArgumentException expected){checks++;}
+        for(int good=ReportBudget.MONTHLY_MIN_YEN;good<=ReportBudget.MONTHLY_MAX_YEN;good+=ReportBudget.MONTHLY_STEP_YEN)check(new ReportBudget.Options(ReportBudget.MODEL,100,ReportDetail.STANDARD,good).monthlyYen()==good,"monthly steps");
+        new ReportBudget.Options(ReportBudget.MODEL,1000,ReportDetail.STANDARD,1000).requireConsistent();checks++;
+        try{new ReportBudget.Options(ReportBudget.MODEL,1000,ReportDetail.STANDARD,500).requireConsistent();throw new AssertionError("monthly below per-report");}catch(IllegalArgumentException expected){checks++;}
+        check(ReportBudget.committed("queued",0,0).signum()==0&&ReportBudget.committed("stopped",0,0).signum()==0,"unsent rows count nothing");
+        check(ReportBudget.committed("complete",72.8,12.5).compareTo(new BigDecimal("12.5"))==0,"completed report counts its estimate");
+        check(ReportBudget.committed("stopped",72.8,0).compareTo(new BigDecimal("72.8"))==0,"uncertain send counts full reservation");
+        check(ReportBudget.committed("sending",72.8,0).compareTo(new BigDecimal("72.8"))==0,"in-flight send counts full reservation");
+        check(ReportBudget.committed("stopped",72.8,90).compareTo(new BigDecimal("90"))==0,"unexpected higher estimate is not hidden");
+        ReportBudget.checkMonthly(1500,new BigDecimal("1427.20"),new BigDecimal("72.80"));checks++;
+        try{ReportBudget.checkMonthly(1500,new BigDecimal("1427.21"),new BigDecimal("72.80"));throw new AssertionError("monthly overflow");}catch(IllegalArgumentException expected){check(expected.getMessage().contains("1,500円")&&expected.getMessage().contains("1,428円"),"monthly stop explains cap and usage");}
+        ReportBudget.requireMonthlyRoom(1500,new BigDecimal("1499.99"));checks++;
+        try{ReportBudget.requireMonthlyRoom(1500,new BigDecimal("1500"));throw new AssertionError("exhausted month");}catch(IllegalArgumentException expected){checks++;}
+        check(ReportBudget.monthlyRemaining(1500,new BigDecimal("1600")).signum()==0&&ReportBudget.monthlyRemaining(1500,new BigDecimal("400")).compareTo(new BigDecimal("1100"))==0,"remaining never negative");
         System.out.println("PASS "+checks+" report facts and budget assertions");
     }
 }

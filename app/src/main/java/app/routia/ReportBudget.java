@@ -7,6 +7,8 @@ import java.util.*;
 /** Prices are Standard, short context. No tools or automatic retries. */
 public final class ReportBudget {
     public static final int LIMIT_YEN=300, MIN_YEN=100, MAX_YEN=1000, STEP_YEN=50, INPUT_LIMIT=16000, DESIRED_OUTPUT=20000;
+    /** Monthly cap on paid submissions per local calendar month, counted when a request is sent. */
+    public static final int MONTHLY_LIMIT_YEN=1500, MONTHLY_MIN_YEN=500, MONTHLY_MAX_YEN=10000, MONTHLY_STEP_YEN=500;
     public static final String MODEL="gpt-6.1-sol", PRICE_CHECKED="2026-11-28";
     /** Paid generation stops after this many days; the notice starts PRICE_WARN_DAYS before. */
     public static final int PRICE_VALID_DAYS=30, PRICE_WARN_DAYS=7;
@@ -17,9 +19,39 @@ public final class ReportBudget {
         new Model("gpt-6-luna","GPT-6 Luna","低価格 · 出費を小さく",new BigDecimal("0.1"),new BigDecimal("0.25"),new BigDecimal("0.5")),
         new Model(MODEL,"GPT-6.1 Sol","バランス · 初期設定",new BigDecimal("2"),new BigDecimal("5"),new BigDecimal("10")),
         new Model("gpt-6-astra","GPT-6 Astra","高価格 · 同じ利用量でも出費が大きい",new BigDecimal("10"),new BigDecimal("25"),new BigDecimal("50"))));
-    public record Options(String model,int limitYen,ReportDetail detail) {
+    public record Options(String model,int limitYen,ReportDetail detail,int monthlyYen) {
         public Options(String model,int limitYen){this(model,limitYen,ReportDetail.STANDARD);}
-        public Options { Objects.requireNonNull(detail); ReportBudget.model(model);if(limitYen<MIN_YEN||limitYen>MAX_YEN||(limitYen-MIN_YEN)%STEP_YEN!=0)throw new IllegalArgumentException("上限は100〜1,000円、50円刻みで選んでください"); }
+        public Options(String model,int limitYen,ReportDetail detail){this(model,limitYen,detail,MONTHLY_LIMIT_YEN);}
+        public Options {
+            Objects.requireNonNull(detail); ReportBudget.model(model);
+            if(limitYen<MIN_YEN||limitYen>MAX_YEN||(limitYen-MIN_YEN)%STEP_YEN!=0)throw new IllegalArgumentException("上限は100〜1,000円、50円刻みで選んでください");
+            if(monthlyYen<MONTHLY_MIN_YEN||monthlyYen>MONTHLY_MAX_YEN||(monthlyYen-MONTHLY_MIN_YEN)%MONTHLY_STEP_YEN!=0)throw new IllegalArgumentException("月の上限は500〜10,000円、500円刻みで選んでください");
+        }
+        /** A monthly cap below one report's cap could block every paid report, so saving rejects it. */
+        public void requireConsistent(){if(monthlyYen<limitYen)throw new IllegalArgumentException("月の上限は1回の上限以上にしてください");}
+    }
+    /**
+     * Amount a paid row counts against its month. Unsent rows count nothing. A completed report counts its
+     * usage-based estimate; a sent but unconfirmed (stopped/sending) request counts its full reservation,
+     * because the provider may have charged up to that amount.
+     */
+    public static BigDecimal committed(String state,double reserved,double estimated){
+        if(reserved<=0)return BigDecimal.ZERO;
+        BigDecimal r=BigDecimal.valueOf(reserved),e=BigDecimal.valueOf(Math.max(0,estimated));
+        return "complete".equals(state)?e:r.max(e);
+    }
+    public static BigDecimal monthlyRemaining(int monthlyYen,BigDecimal used){return new BigDecimal(monthlyYen).subtract(used).max(BigDecimal.ZERO);}
+    /** Stops before paid submission when this month's committed amount plus the new reservation exceeds the cap. */
+    public static void checkMonthly(int monthlyYen,BigDecimal used,BigDecimal reservation){
+        if(used.add(reservation).compareTo(new BigDecimal(monthlyYen))>0)throw monthlyStop(monthlyYen,used);
+    }
+    /** Cheap pre-check before any provider call: nothing is left this month. */
+    public static void requireMonthlyRoom(int monthlyYen,BigDecimal used){
+        if(used.compareTo(new BigDecimal(monthlyYen))>=0)throw monthlyStop(monthlyYen,used);
+    }
+    private static IllegalArgumentException monthlyStop(int monthlyYen,BigDecimal used){
+        return new IllegalArgumentException("今月の上限（"+String.format(Locale.JAPAN,"%,d",monthlyYen)+"円相当）を超えるため、有料生成前に停止しました。今月の使用見込み："
+            +String.format(Locale.JAPAN,"%,d",used.setScale(0,RoundingMode.CEILING).intValue())+"円相当。来月1日以降に再実行するか、共通設定で月の上限を見直してください。");
     }
     public static Model model(String id) {for(Model m:MODELS)if(m.id().equals(id))return m;throw new IllegalArgumentException("モデルの設定を確認してください");}
     public static Options defaults(){return new Options(MODEL,LIMIT_YEN);}
