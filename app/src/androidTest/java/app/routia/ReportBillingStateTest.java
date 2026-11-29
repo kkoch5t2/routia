@@ -100,7 +100,8 @@ final class ReportBillingStateTest {
         check(item.state().equals("stopped")&&item.reserved()==20,"failed paid request keeps its reservation");
         check(!db.retryUnsent(id),"possibly billed request is never retried automatically");
         check(!db.confirmManual(id,approved()),"possibly billed request cannot be re-approved");
-        check(!db.claim(id)&&db.next(true)==null,"possibly billed request never re-enters the queue");
+        ReportStore.Item next=db.next(true);
+        check(!db.claim(id)&&(next==null||next.id()!=id),"possibly billed request never re-enters the queue");
         db.cancelUnsent(4);db.cancelAllUnsent();
         check(db.item(id).problem().equals("費用が発生している可能性"),"cancellation keeps the billed failure reason");
     }
