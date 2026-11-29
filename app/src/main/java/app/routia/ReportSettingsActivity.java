@@ -170,6 +170,8 @@ public final class ReportSettingsActivity extends ReportScreenActivity {
     private void requestSave(Runnable after){
         if(consentDialog!=null&&consentDialog.isShowing())return;
         ReportBudget.Options options=selected();
+        try{options.requireConsistent();}
+        catch(IllegalArgumentException e){error.setText(e.getMessage());error.setVisibility(View.VISIBLE);return;}
         Map<Long,Boolean> enabled=new LinkedHashMap<>();List<String> goals=new ArrayList<>();
         for(Map.Entry<Long,Switch> e:targets.entrySet()){
             enabled.put(e.getKey(),e.getValue().isChecked());
