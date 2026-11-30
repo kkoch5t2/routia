@@ -15,13 +15,21 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Versioned, local snapshot of habit data. The allowlist is independent of the database schema. */
 final class HabitBackup {
     private static final String FORMAT = "routia-habits";
-    private static final int VERSION = 1;
+    /** Version 1 holds habits only; version 2 adds the completed continuing reviews saved on this device. */
+    private static final int VERSION = 2;
+    private static final int MAX_REPORTS = 5000;
+    /** Completed reviews only. Queued, stopped and unconfirmed rows, credentials and settings are never exported. */
+    private static final String[] REPORT_COLUMNS = {"habit", "week", "goal", "snapshot", "result", "estimated", "reserved",
+        "requested", "created", "model", "budget", "detail", "completed_at", "sent_at"};
     private static final long MAX_BYTES = 32L * 1024 * 1024;
 
     private enum Table {
@@ -61,7 +69,9 @@ final class HabitBackup {
         File staged = File.createTempFile("routia-backup-", ".json", context.getCacheDir());
         try {
             try (OutputStream snapshot = new FileOutputStream(staged)) {
-                write(Store.get(context), snapshot);
+                try (ReportStore reports = new ReportStore(context)) {
+                    write(Store.get(context), reports, snapshot);
+                }
             }
             if (staged.length() > MAX_BYTES) throw new IOException();
             try (InputStream snapshot = new FileInputStream(staged);
@@ -82,8 +92,8 @@ final class HabitBackup {
                 if (file == null) throw new IOException();
                 copy(file, snapshot);
             }
-            try (InputStream snapshot = new FileInputStream(staged)) {
-                return restore(Store.get(context), snapshot);
+            try (InputStream snapshot = new FileInputStream(staged); ReportStore reports = new ReportStore(context)) {
+                return restore(Store.get(context), reports, snapshot);
             }
         } finally {
             staged.delete();
@@ -100,8 +110,9 @@ final class HabitBackup {
         }
     }
 
-    static void write(Store store, OutputStream output) throws IOException {
+    static void write(Store store, ReportStore reports, OutputStream output) throws IOException {
         SQLiteDatabase db = store.getReadableDatabase();
+        SQLiteDatabase reportDb = reports.getReadableDatabase();
         try (JsonWriter json = new JsonWriter(new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8)))) {
             db.beginTransactionNonExclusive();
             try {
@@ -127,6 +138,22 @@ final class HabitBackup {
                     }
                     json.endArray();
                 }
+                json.name("reports").beginArray();
+                try (Cursor rows = reportDb.query("reports", REPORT_COLUMNS, "state='complete' AND result<>''", null, null, null, "id")) {
+                    while (rows.moveToNext()) {
+                        json.beginArray();
+                        for (int col = 0; col < REPORT_COLUMNS.length; col++) {
+                            switch (rows.getType(col)) {
+                                case Cursor.FIELD_TYPE_NULL: json.nullValue(); break;
+                                case Cursor.FIELD_TYPE_INTEGER: json.value(rows.getLong(col)); break;
+                                case Cursor.FIELD_TYPE_FLOAT: json.value(rows.getDouble(col)); break;
+                                default: json.value(rows.getString(col)); break;
+                            }
+                        }
+                        json.endArray();
+                    }
+                }
+                json.endArray();
                 json.endObject();
                 json.flush();
                 db.setTransactionSuccessful();
@@ -136,7 +163,7 @@ final class HabitBackup {
         }
     }
 
-    static int restore(Store store, InputStream input) throws IOException {
+    static int restore(Store store, ReportStore reports, InputStream input) throws IOException {
         SQLiteDatabase db = store.getWritableDatabase();
         try (JsonReader json = new JsonReader(new BufferedReader(new InputStreamReader(input,
                 StandardCharsets.UTF_8.newDecoder())))) {
@@ -147,7 +174,7 @@ final class HabitBackup {
                 expectName(json, "format");
                 if (!FORMAT.equals(readText(json, FORMAT.length()))) throw new InvalidBackup();
                 expectName(json, "version");
-                if (integer(json, 1, Integer.MAX_VALUE) != VERSION) throw new InvalidBackup();
+                long version = integer(json, 1, VERSION);
                 Map<Long, Long> habitIds = new HashMap<>();
                 for (Table table : Table.values()) {
                     expectName(json, table.name);
@@ -171,11 +198,42 @@ final class HabitBackup {
                     }
                     json.endArray();
                 }
+                List<ContentValues> savedReports = new ArrayList<>();
+                if (version >= 2) {
+                    expectName(json, "reports");
+                    json.beginArray();
+                    while (json.hasNext()) {
+                        if (savedReports.size() >= MAX_REPORTS) throw new InvalidBackup();
+                        json.beginArray();
+                        long oldHabit = integer(json, 1, Long.MAX_VALUE);
+                        Long destination = habitIds.get(oldHabit);
+                        if (destination == null) throw new InvalidBackup();
+                        ContentValues row = new ContentValues();
+                        row.put("habit", destination);
+                        for (int col = 1; col < REPORT_COLUMNS.length; col++) readReportColumn(json, REPORT_COLUMNS[col], row);
+                        json.endArray();
+                        // Restored reviews are finished and already seen: no notice, and no pending paid work.
+                        row.put("state", "complete");
+                        row.put("notified", 1);
+                        savedReports.add(row);
+                    }
+                    json.endArray();
+                }
                 json.endObject();
                 if (json.peek() != JsonToken.END_DOCUMENT) throw new InvalidBackup();
                 try (Cursor missing = db.rawQuery("SELECT 1 FROM habits h LEFT JOIN ticket_state s"
                         + " ON h.id=s.habit_id WHERE s.habit_id IS NULL LIMIT 1", null)) {
                     if (missing.moveToFirst()) throw new InvalidBackup();
+                }
+                // The reviews live in their own database. They are written last, right before the habits commit,
+                // so a rejected file leaves neither part behind.
+                SQLiteDatabase reportDb = reports.getWritableDatabase();
+                reportDb.beginTransaction();
+                try {
+                    for (ContentValues row : savedReports) reportDb.insertWithOnConflict("reports", null, row, SQLiteDatabase.CONFLICT_IGNORE);
+                    reportDb.setTransactionSuccessful();
+                } finally {
+                    reportDb.endTransaction();
                 }
                 db.setTransactionSuccessful();
                 return habitIds.size();
@@ -205,6 +263,31 @@ final class HabitBackup {
         long value = Long.parseLong(json.nextString());
         if (value < minimum || value > maximum) throw new InvalidBackup();
         return value;
+    }
+
+    private static void readReportColumn(JsonReader json, String column, ContentValues row) throws IOException {
+        switch (column) {
+            case "week": row.put(column, readText(json, 20)); return;
+            case "goal": row.put(column, readText(json, 120)); return;
+            case "snapshot": case "result":
+                String body = readText(json, 1_000_000);
+                try { new org.json.JSONObject(body); } catch (org.json.JSONException invalid) { throw new InvalidBackup(); }
+                row.put(column, body);
+                return;
+            case "estimated": case "reserved":
+                if (json.peek() != JsonToken.NUMBER) throw new InvalidBackup();
+                double amount = json.nextDouble();
+                if (!Double.isFinite(amount) || amount < 0 || amount > 1_000_000) throw new InvalidBackup();
+                row.put(column, amount);
+                return;
+            case "requested": row.put(column, integer(json, 0, 1)); return;
+            case "created": row.put(column, LocalDateTime.parse(readText(json, 40)).toString()); return;
+            case "model": row.put(column, readText(json, 60)); return;
+            case "detail": row.put(column, readText(json, 20)); return;
+            case "budget": row.put(column, integer(json, 0, 1_000_000)); return;
+            case "completed_at": case "sent_at": row.put(column, integer(json, 0, 32_503_680_000_000L)); return;
+            default: throw new InvalidBackup();
+        }
     }
 
     private static void readColumn(JsonReader json, String column, ContentValues row) throws IOException {
