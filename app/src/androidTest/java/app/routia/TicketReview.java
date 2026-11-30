@@ -33,8 +33,8 @@ final class TicketReview {
         s.getWritableDatabase().execSQL("UPDATE ticket_state SET next_day=? WHERE habit_id=?",new Object[]{today.minusDays(2).toString(),id});
         ui.a=i.startActivitySync(new Intent(i.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));i.waitForIdleSync();
         check(s.ticketDays(id).equals(Set.of(today.minusDays(2),today.minusDays(1))),"App opening automatically consumes tickets");
-        check(Progress.streak(s.records(id,today.minusDays(4),today).keySet(),s.ticketDays(id),today)==3,"Rest days preserve but do not increase streak");ui.await("🔥 3日連続！");
-        ui.mainTap("成果");TextView streak=(TextView)PreviewFrames.find(ui.a.getWindow().getDecorView(),"🔥 3日連続！");check(streak.getTextSize()/ui.a.getResources().getDisplayMetrics().scaledDensity<=20.1f,"History streak is smaller");
+        check(Progress.streak(s.records(id,today.minusDays(4),today).keySet(),s.ticketDays(id),today)==3,"Rest days preserve but do not increase streak");ui.await("🔥 連続3日");
+        ui.mainTap("成果");TextView streak=(TextView)PreviewFrames.find(ui.a.getWindow().getDecorView(),"🔥 連続3日");check(streak.getTextSize()/ui.a.getResources().getDisplayMetrics().scaledDensity<=20.1f,"History streak is smaller");
         check(!contains(ui.a.getWindow().getDecorView(),"この期間の記録"),"History has no duplicate record list");
         check(s.records(id,today.minusDays(4),today).size()==3,"Success totals exclude tickets");
         LocalDate protectedDay=today.minusDays(1);if(protectedDay.getMonthValue()!=today.getMonthValue()){ui.tap("月");ui.tap("年");if(protectedDay.getYear()!=today.getYear())ui.mainTap("◀ 前年");}
@@ -47,7 +47,7 @@ final class TicketReview {
         Rect cancel=new Rect(),save=new Rect();PreviewFrames.find(form(),"今日の記録を取り消す").getGlobalVisibleRect(cancel);PreviewFrames.find(form(),"変更を保存").getGlobalVisibleRect(save);check(save.top-cancel.bottom>=Ui.dp(ui.a,16),"Cancellation separated from save");ui.shot("ticket-correction");
         ui.tap("今日の記録を取り消す");check(s.level(id,today)==1,"Opening cancellation does not delete record");ui.tap("閉じる");check(s.level(id,today)==1,"Dismissing confirmation preserves record");
         ui.tap("今日の記録を取り消す");ui.tap("取り消す");check(s.level(id,today)==0&&s.entry(id,today).amount()==null&&s.entry(id,today).note().isEmpty(),"Confirmed cancellation clears achievement and details");
-        check(s.focused(id,today,today)==60,"Completed timer history kept");check(s.ticketDays(id).size()==2&&!s.ticket(id,today),"No ticket spent on unfinished today");ui.await("🔥 2日連続！");
+        check(s.focused(id,today,today)==60,"Completed timer history kept");check(s.ticketDays(id).size()==2&&!s.ticket(id,today),"No ticket spent on unfinished today");ui.await("🔥 連続2日");
         return n+ui.checks;
     }
 }
