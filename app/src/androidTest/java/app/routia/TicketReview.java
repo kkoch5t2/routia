@@ -35,13 +35,14 @@ final class TicketReview {
         s.getWritableDatabase().execSQL("UPDATE ticket_state SET next_day=? WHERE habit_id=?",new Object[]{today.minusDays(2).toString(),id});
         ui.a=i.startActivitySync(new Intent(i.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));i.waitForIdleSync();
         check(s.ticketDays(id).equals(Set.of(today.minusDays(2),today.minusDays(1))),"App opening automatically consumes tickets");
-        check(Progress.streak(s.records(id,today.minusDays(4),today).keySet(),s.ticketDays(id),today)==3,"Rest days preserve but do not increase streak");ui.mainTap("成果");awaitText("🔥 連続3日");TextView streak=textContaining(ui.a.getWindow().getDecorView(),"🔥 連続3日");check(streak.getTextSize()/ui.a.getResources().getDisplayMetrics().scaledDensity<=20.1f,"History streak is smaller");
+        check(Progress.streak(s.records(id,today.minusDays(4),today).keySet(),s.ticketDays(id),today)==3,"Rest days preserve but do not increase streak");ui.mainTap("成果");awaitText("🔥 連続3日");ui.a=i.startActivitySync(AchievementChartsActivity.intent(i.getTargetContext(),id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));i.waitForIdleSync();awaitText("🔥 連続3日");TextView streak=textContaining(ui.a.getWindow().getDecorView(),"🔥 連続3日");check(streak.getTextSize()/ui.a.getResources().getDisplayMetrics().scaledDensity<=20.1f,"History streak is smaller");
         check(!contains(ui.a.getWindow().getDecorView(),"この期間の記録"),"History has no duplicate record list");
         check(s.records(id,today.minusDays(4),today).size()==3,"Success totals exclude tickets");
         LocalDate protectedDay=today.minusDays(1);if(protectedDay.getMonthValue()!=today.getMonthValue()){ui.tap("月");ui.tap("年");if(protectedDay.getYear()!=today.getYear())ui.mainTap("◀ 前年");}
         GrassView grass=UxReview.type(ui.a.getWindow().getDecorView(),GrassView.class);int index=(int)ChronoUnit.DAYS.between(grass.start,protectedDay);check(grass.shades[index]==GrassView.TICKET,"Protected day has distinct calendar shade");
         i.runOnMainSync(()->grass.requestRectangleOnScreen(new Rect(0,0,Math.min(grass.getWidth(),Ui.dp(ui.a,280)),grass.getHeight()),false));ui.shot("ticket-calendar");
         tapDay(grass,protectedDay);ui.await(protectedDay.toString());ui.await("🎟 継続チケットを自動で1枚使用しました。\n連続記録を守ったお休みの日です。達成日数は増えず、達成率も変わりません。");ui.tap("確認した");
+        ui.a=i.startActivitySync(new Intent(i.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));i.waitForIdleSync();
         ui.mainTap("今日");ui.mainTap("管理");check(ui.find("今日の記録を取り消す")==null,"Manage no longer contains record cancellation");ui.tap("閉じる");
         ui.mainTap("記録を修正");ui.choose("最低ゴール達成");ui.tap("変更を保存");check(s.entry(id,today).level()==1&&s.entry(id,today).amount()==20d&&s.entry(id,today).note().equals("今日読んだ本のメモ"),"Normal correction preserves amount and note");
         ui.mainTap("記録を修正");i.runOnMainSync(()->PreviewFrames.scroll(form()).fullScroll(View.FOCUS_DOWN));i.waitForIdleSync();SystemClock.sleep(300);
