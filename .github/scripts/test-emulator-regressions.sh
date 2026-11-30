@@ -8,6 +8,8 @@ emulator=(adb -s "emulator-${EMULATOR_PORT:-5554}")
 
 run_suite() {
   local suite=$1 assertions=$2 result
+  # Start every suite from an empty QA app. This is the disposable CI emulator's .reportqa app, never a real user's data.
+  "${emulator[@]}" shell pm clear app.routia.reportqa >/dev/null
   result=$("${emulator[@]}" shell am instrument -w -r -e suite "$suite" \
     app.routia.reportqa.test/app.routia.MvpInstrumentation | tr -d '\r')
   printf '%s\n' "$result"
@@ -24,3 +26,7 @@ run_suite focus-store 'isolated ticket/midnight-timer'
 run_suite reminders 'reminder count/time/alarm/UI'
 run_suite csv-export 'habit history CSV'
 run_suite report-billing 'paid report billing state'
+run_suite habit-backup 'habit backup'
+run_suite habit-capacity 'habit capacity/migration/UI'
+run_suite security 'credential lifecycle/paid submission/obscured touch'
+run_suite tickets 'ticket/record UX'
