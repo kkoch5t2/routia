@@ -44,7 +44,7 @@ final class TicketReview {
         tapDay(grass,protectedDay);ui.await(protectedDay.toString());ui.await("🎟 継続チケットを自動で1枚使用しました。\n連続記録を守ったお休みの日です。達成日数は増えず、達成率も変わりません。");ui.tap("確認した");
         ui.a=i.startActivitySync(new Intent(i.getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));i.waitForIdleSync();
         ui.mainTap("今日");ui.mainTap("管理");check(ui.find("今日の記録を取り消す")==null,"Manage no longer contains record cancellation");ui.tap("閉じる");
-        ui.mainTap("記録を修正");ui.choose("最低ゴール達成");ui.tap("変更を保存");check(s.entry(id,today).level()==1&&s.entry(id,today).amount()==20d&&s.entry(id,today).note().equals("今日読んだ本のメモ"),"Normal correction preserves amount and note");
+        ui.mainTap("記録を修正");ui.choose("ミニ達成");ui.tap("変更を保存");check(s.entry(id,today).level()==1&&s.entry(id,today).amount()==20d&&s.entry(id,today).note().equals("今日読んだ本のメモ"),"Normal correction preserves amount and note");
         ui.mainTap("記録を修正");i.runOnMainSync(()->PreviewFrames.scroll(form()).fullScroll(View.FOCUS_DOWN));i.waitForIdleSync();SystemClock.sleep(300);
         Rect cancel=new Rect(),save=new Rect();PreviewFrames.find(form(),"今日の記録を取り消す").getGlobalVisibleRect(cancel);PreviewFrames.find(form(),"変更を保存").getGlobalVisibleRect(save);check(save.top-cancel.bottom>=Ui.dp(ui.a,16),"Cancellation separated from save");ui.shot("ticket-correction");
         ui.tap("今日の記録を取り消す");check(s.level(id,today)==1,"Opening cancellation does not delete record");ui.tap("閉じる");check(s.level(id,today)==1,"Dismissing confirmation preserves record");
