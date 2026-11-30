@@ -47,6 +47,7 @@ final class SecurityReview {
             scenario("unchanged",()->{},false,true,false);
             scenario("unknown-response",()->{},false,true,true);
             rejectedResponses();
+            paidResultHandling();
             check(Store.get(c).level(habit,LocalDate.now())==1,"habit records survive key changes");
             ReportSettings.setFeatureEnabled(c,false);
             ReportSettings.saveKey(c,FIRST);
@@ -115,6 +116,39 @@ final class SecurityReview {
             else if(!expectPaid)check(result.state().equals("stopped")&&result.reserved()==0,name+": stopped before fee reservation");
             else if(uncertain)check(result.state().equals("stopped")&&result.reserved()>0&&!db.retryUnsent(id),"unknown response never retries");
             else check(result.state().equals("complete")&&!result.result().isEmpty(),"unchanged credentials can still save a review");
+        }
+    }
+    /** A paid response is kept when only the model name carries a date or the text is moderately over length. */
+    private void paidResultHandling()throws Exception{
+        ReportSettings.saveKey(c,FIRST);
+        String[] names={"snapshot","slightly-long","far-too-long","other-model"};
+        for(String name:names){
+            try(ReportStore db=new ReportStore(c)){
+                long id=db.enqueue(habit,"security-paid-"+name,"QA","{}");
+                check(db.confirmManual(id,ReportSettings.options(c))&&db.claim(id),name+": prepared approved request");
+                JSONObject report=ReportReview.personalFixture();
+                if(name.equals("slightly-long"))report.put("headline","あ".repeat(ReportDetail.STANDARD.headline+20));
+                if(name.equals("far-too-long"))report.put("headline","あ".repeat(ReportDetail.STANDARD.headline*3));
+                String model=name.equals("snapshot")?ReportBudget.MODEL+"-2026-11-01":name.equals("other-model")?"gpt-6-astra":ReportBudget.MODEL;
+                AtomicInteger paid=new AtomicInteger();
+                ReportRunner.Transport transport=(path,key,request)->{
+                    if(path.equals("responses/input_tokens"))return new JSONObject().put("input_tokens",1000);
+                    paid.incrementAndGet();
+                    return new JSONObject().put("model",model).put("status","completed").put("service_tier","default")
+                        .put("usage",new JSONObject().put("input_tokens",1000).put("output_tokens",100))
+                        .put("output",new JSONArray().put(new JSONObject().put("type","message").put("content",new JSONArray()
+                            .put(new JSONObject().put("type","output_text").put("text",report.toString())))));
+                };
+                ReportRunner.generate(c,db,db.item(id),transport);
+                ReportStore.Item result=db.item(id);
+                check(paid.get()==1,name+": exactly one paid submission");
+                if(name.equals("snapshot")||name.equals("slightly-long"))
+                    check(result.state().equals("complete")&&!result.result().isEmpty()&&result.estimated()>0,name+": paid response is saved");
+                else{
+                    check(result.state().equals("stopped")&&result.result().isEmpty()&&result.reserved()>0&&!db.retryUnsent(id),name+": unusable response stays non-retryable");
+                    if(name.equals("far-too-long"))check(result.problem().contains("費用が発生している可能性"),name+": the stop says a fee may have been charged");
+                }
+            }
         }
     }
     /** Explicit pre-generation rejections release the fee reservation for a newly approved manual attempt only. */
