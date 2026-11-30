@@ -22,6 +22,7 @@ final class ReportBillingStateTest {
             happyPath(db);
             unbilledStops(db);
             billedStops(db);
+            confirmedNoCharge(db);
             interruptedRecovery(db);
             cancellation(db);
             notices(db);
@@ -104,6 +105,30 @@ final class ReportBillingStateTest {
         check(!db.claim(id)&&(next==null||next.id()!=id),"possibly billed request never re-enters the queue");
         db.cancelUnsent(4);db.cancelAllUnsent();
         check(db.item(id).problem().equals("費用が発生している可能性"),"cancellation keeps the billed failure reason");
+    }
+
+    /** The person's explicit "no charge on the usage page" confirmation is the only way to free an unconfirmed request. */
+    private void confirmedNoCharge(ReportStore db){
+        java.time.ZoneId zone=java.time.ZoneId.systemDefault();
+        java.math.BigDecimal before=db.monthUsed(LocalDate.now(),zone);
+        long id=db.enqueue(40,"2026-W20","QA","{}");
+        check(!db.releaseUnconfirmed(id),"a queued report has nothing to release");
+        check(db.claim(id)&&!db.releaseUnconfirmed(id),"a counting report has nothing to release");
+        check(db.sending(id,20)&&!db.releaseUnconfirmed(id),"a request still being sent cannot be released");
+        check(db.monthUsed(LocalDate.now(),zone).subtract(before).compareTo(new java.math.BigDecimal("20"))==0,"the reservation counts toward the month");
+        db.finish(id,"stopped","","生成結果を確認できなかったため停止しました。",0);
+        check(!db.confirmManual(id,approved()),"unconfirmed request cannot be re-approved before release");
+        check(db.releaseUnconfirmed(id),"explicit confirmation releases an unconfirmed request");
+        ReportStore.Item released=db.item(id);
+        check(released.state().equals("stopped")&&released.reserved()==0&&released.estimated()==0&&released.result().isEmpty(),"released request is unbilled and has no review");
+        check(db.monthUsed(LocalDate.now(),zone).compareTo(before)==0,"release frees the monthly reservation");
+        check(!db.releaseUnconfirmed(id),"a released request cannot be released twice");
+        check(db.next(true)==null||db.next(true).id()!=id,"release alone never queues the request again");
+        check(db.confirmManual(id,approved())&&db.item(id).state().equals("queued")&&db.item(id).manual(),"after release the week needs a new fee confirmation");
+        long complete=db.enqueue(40,"2026-W21","QA","{}");
+        db.claim(complete);db.sending(complete,20);db.finish(complete,"complete","{}","",2);
+        check(!db.releaseUnconfirmed(complete)&&db.item(complete).state().equals("complete"),"a saved review is never released");
+        db.cancelUnsent(40);
     }
 
     private void interruptedRecovery(ReportStore db){

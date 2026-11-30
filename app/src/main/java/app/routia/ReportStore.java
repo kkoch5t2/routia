@@ -123,6 +123,15 @@ final class ReportStore extends SQLiteOpenHelper {
         ContentValues v=new ContentValues();v.put("state","stopped");v.put("problem",problem);v.put("reserved",0);v.put("estimated",0);
         return getWritableDatabase().update("reports",v,"id=? AND state='sending'",new String[]{""+id})==1;
     }
+    /**
+     * Only after the person states, on an explicit confirmation, that the provider's usage page shows no charge for this
+     * unconfirmed request. It frees the week and its monthly reservation; the report must then be approved again with the
+     * usual fee confirmation. Nothing calls this automatically.
+     */
+    boolean releaseUnconfirmed(long id){
+        ContentValues v=new ContentValues();v.put("problem","利用者が課金されていないことを確認したため、確保枠を解除しました。料金を確認して作り直せます。");v.put("reserved",0);v.put("estimated",0);
+        return getWritableDatabase().update("reports",v,"id=? AND state='stopped' AND reserved>0 AND result=''",new String[]{""+id})==1;
+    }
     boolean sending(long id,double reserve){ContentValues v=new ContentValues();v.put("state","sending");v.put("reserved",reserve);v.put("sent_at",System.currentTimeMillis());return getWritableDatabase().update("reports",v,"id=? AND state='counting'",new String[]{""+id})==1;}
     void finish(long id,String state,String result,String problem,double estimate){
         ContentValues v=new ContentValues();v.put("state",state);v.put("result",result);v.put("problem",problem);v.put("estimated",estimate);if(state.equals("complete"))v.put("completed_at",System.currentTimeMillis());

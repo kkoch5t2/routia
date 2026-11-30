@@ -133,6 +133,10 @@ public final class ReportActivity extends ReportScreenActivity {
         if(job!=null&&(job.state().equals("complete")||job.reserved()>0||job.state().equals("queued")||job.state().equals("counting")||job.state().equals("sending"))){
             paragraph(controls,job.state().equals("complete")?"今週分は作成済みです。追加の有料生成は行いません。":job.state().equals("stopped")?"送信結果を確認できず停止しています。費用が発生した可能性があるため再送しません。":"今週分の処理を準備・実行中です。");
             gap(controls,12);controls.addView(Ui.button(activity,job.state().equals("complete")?"今週のレビューを見る":"処理状況を見る",true,()->{selected=job.id();render();}));
+            if(job.state().equals("stopped")&&job.reserved()>0&&job.result().isEmpty()){
+                gap(controls,8);paragraph(controls,"OpenAIの利用状況画面でこの依頼が課金されていないと確認できた場合は、解除して作り直せます。");
+                gap(controls,8);controls.addView(Ui.button(activity,"課金されていないことを確認した",false,()->confirmRelease(job.id())));
+            }
         }else{
             if(!ReportSettings.featureEnabled(activity)){
                 paragraph(controls,"継続レビュー全体がオフです。新しいレビューは生成しません。設定タブからオンにできます。");gap(controls,12);
@@ -234,6 +238,16 @@ public final class ReportActivity extends ReportScreenActivity {
             }
         });
         consentDialog.setOnDismissListener(d->consentDialog=null);
+    }
+    /** A person-attested release of an unconfirmed paid request; it never resends anything by itself. */
+    void confirmRelease(long id){
+        Ui.show(Ui.sheet(activity,"","課金なしを確認しましたか？",
+            "OpenAIの利用状況画面で、この週の依頼が課金されていないことを確認できた場合だけ解除してください。解除すると、この依頼の確保枠（今月の使用見込みに数えている分）が0円になり、料金を確認してから作り直せます。実際に課金されていた場合、作り直すともう一度課金されます。確認できないときは解除しないでください。",
+            "課金されていないことを確認して解除",()->{
+                boolean released=reports.releaseUnconfirmed(id);
+                Toast.makeText(activity,released?"解除しました。料金を確認して作り直せます。":"この依頼は解除できません。",Toast.LENGTH_LONG).show();
+                render();
+            }),activity);
     }
     void configure(){startActivity(ReportSettingsActivity.intent(this));}
 }
