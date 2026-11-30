@@ -9,7 +9,7 @@ public final class ReportBudget {
     public static final int LIMIT_YEN=300, MIN_YEN=100, MAX_YEN=1000, STEP_YEN=50, INPUT_LIMIT=16000, DESIRED_OUTPUT=20000;
     /** Monthly cap on paid submissions per local calendar month, counted when a request is sent. */
     public static final int MONTHLY_LIMIT_YEN=1500, MONTHLY_MIN_YEN=500, MONTHLY_MAX_YEN=10000, MONTHLY_STEP_YEN=500;
-    public static final String MODEL="gpt-6.1-sol", PRICE_CHECKED="2026-11-28";
+    public static final String MODEL="gpt-6.1-sol", PRICE_CHECKED="2026-11-30";
     /** Paid generation stops after this many days; the notice starts PRICE_WARN_DAYS before. */
     public static final int PRICE_VALID_DAYS=30, PRICE_WARN_DAYS=7;
     public static final BigDecimal YEN_PER_USD=new BigDecimal("200"), MARGIN=new BigDecimal("1.30");
