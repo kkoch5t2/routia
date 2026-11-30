@@ -104,6 +104,8 @@ public final class ReportDomainTest {
         ReportBudget.requireMonthlyRoom(1500,new BigDecimal("1499.99"));checks++;
         try{ReportBudget.requireMonthlyRoom(1500,new BigDecimal("1500"));throw new AssertionError("exhausted month");}catch(IllegalArgumentException expected){checks++;}
         check(ReportBudget.monthlyRemaining(1500,new BigDecimal("1600")).signum()==0&&ReportBudget.monthlyRemaining(1500,new BigDecimal("400")).compareTo(new BigDecimal("1100"))==0,"remaining never negative");
+        check(ReportBudget.sameModel("gpt-6-luna","gpt-6-luna")&&ReportBudget.sameModel("gpt-6-luna","gpt-6-luna-2026-11-01"),"requested model or its dated snapshot is accepted");
+        check(!ReportBudget.sameModel("gpt-6-luna","gpt-6-astra")&&!ReportBudget.sameModel("gpt-6-luna","gpt-6-luna-mini")&&!ReportBudget.sameModel("gpt-6-luna","gpt-6-luna-2026-11")&&!ReportBudget.sameModel("gpt-6-luna","")&&!ReportBudget.sameModel("gpt-6-luna",null),"a different or undated model still stops the report");
         System.out.println("PASS "+checks+" report facts and budget assertions");
     }
 }
