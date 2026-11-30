@@ -53,6 +53,15 @@ public final class ReportBudget {
         return new IllegalArgumentException("今月の上限（"+String.format(Locale.JAPAN,"%,d",monthlyYen)+"円相当）を超えるため、有料生成前に停止しました。今月の使用見込み："
             +String.format(Locale.JAPAN,"%,d",used.setScale(0,RoundingMode.CEILING).intValue())+"円相当。来月1日以降に再実行するか、共通設定で月の上限を見直してください。");
     }
+    /**
+     * The provider may answer with a dated snapshot of the requested model (for example "gpt-6-luna-2026-11-01").
+     * Only that exact form counts as the same model; any other name still stops the report.
+     */
+    public static boolean sameModel(String requested,String returned){
+        if(requested==null||returned==null||requested.isEmpty())return false;
+        if(returned.equals(requested))return true;
+        return returned.startsWith(requested+"-")&&returned.substring(requested.length()+1).matches("\\d{4}-\\d{2}-\\d{2}");
+    }
     public static Model model(String id) {for(Model m:MODELS)if(m.id().equals(id))return m;throw new IllegalArgumentException("モデルの設定を確認してください");}
     public static Options defaults(){return new Options(MODEL,LIMIT_YEN);}
     public static LocalDate priceExpires(){return LocalDate.parse(PRICE_CHECKED).plusDays(PRICE_VALID_DAYS);}
