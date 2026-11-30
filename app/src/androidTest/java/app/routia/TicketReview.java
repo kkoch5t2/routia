@@ -26,7 +26,7 @@ final class TicketReview {
     }
     int run()throws Exception{
         if(!Build.HARDWARE.contains("ranchu")&&!Build.HARDWARE.contains("goldfish"))throw new AssertionError("Emulator only");check(s.habits().isEmpty(),"Empty test app");
-        LocalDate today=LocalDate.now();long id=s.saveHabit(0,"","読書","1ページ","count",10,"ページ");
+        LocalDate today=LocalDate.now();long id=s.saveHabit(0,"","読書","1ページ","check",0,"");
         s.getWritableDatabase().execSQL("UPDATE habits SET created=? WHERE id=?",new Object[]{today.minusDays(4).toString(),id});
         for(int offset:new int[]{4,3})s.getWritableDatabase().execSQL("INSERT INTO records(habit_id,day,level) VALUES(?,?,2)",new Object[]{id,today.minusDays(offset).toString()});
         s.record(id,today,2,false);s.details(id,today,20d,"今日読んだ本のメモ");long session=s.newSession(id);s.finishSession(session,60,true);
