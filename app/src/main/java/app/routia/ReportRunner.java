@@ -105,7 +105,7 @@ final class ReportRunner {
             JSONObject details=usage.optJSONObject("input_tokens_details");
             int writes=details==null?0:details.optInt("cache_write_tokens",0);
             estimate=ReportBudget.estimate(options.model(),usedInput,usedOutput,writes).doubleValue();
-            if(estimate>budget.reservedYen().doubleValue()||!options.model().equals(response.optString("model"))||!"default".equals(response.optString("service_tier","default")))
+            if(estimate>budget.reservedYen().doubleValue()||!ReportBudget.sameModel(options.model(),response.optString("model"))||!"default".equals(response.optString("service_tier","default")))
                 throw new IOException("料金またはモデルの確認が必要です");
             if(!"completed".equals(response.optString("status")))throw new IOException("生成が完了しませんでした");
             JSONObject result=new JSONObject(ReportData.text(response));complete(c,db,item.id(),result,estimate);
@@ -116,7 +116,7 @@ final class ReportRunner {
                 db.releaseRejected(item.id(),"APIがリクエストを受け付けませんでした（"+rejected.status+"）。生成は行われず、料金は発生していません。キー・利用上限・設定を確認してから、料金を確認して作り直せます。");
                 return;
             }
-            String message=submitted?"生成結果を確認できなかったため停止しました。費用が発生している可能性があるため、自動再送はしません。":"接続・キー・料金情報を確認してください。有料生成は開始していません。";
+            String message=submitted?(failure instanceof JSONException?"生成は行われましたが、結果の形式が条件に合わず保存できませんでした。費用が発生している可能性があるため、自動再送はしません。":"生成結果を確認できなかったため停止しました。費用が発生している可能性があるため、自動再送はしません。"):"接続・キー・料金情報を確認してください。有料生成は開始していません。";
             if(!submitted&&failure instanceof IllegalArgumentException)message=failure.getMessage();
             if(submitted)db.finish(item.id(),"stopped","",message,estimate);
             else db.stopCounting(item.id(),message);
@@ -124,7 +124,8 @@ final class ReportRunner {
     }
     static void complete(Context c,ReportStore db,long id,JSONObject result,double estimate)throws JSONException{
         ReportStore.Item before=db.item(id);if(before==null)return;
-        ReportData.validate(result,before.detail().isEmpty()?ReportDetail.STANDARD:ReportDetail.fromId(before.detail()));
+        // The response is already paid for, so text lengths may exceed the targets a little; the structure stays strict.
+        ReportData.validate(result,before.detail().isEmpty()?ReportDetail.STANDARD:ReportDetail.fromId(before.detail()),ReportData.PAID_LENGTH_TOLERANCE);
         db.finish(id,"complete",result.toString(),"",estimate);
         ReportNotices.deliver(c,db,db.item(id));
         try{c.sendBroadcast(new Intent("app.routia.CHANGED").setPackage(c.getPackageName()),c.getPackageName()+".INTERNAL");}

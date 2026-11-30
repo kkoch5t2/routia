@@ -128,22 +128,26 @@ final class ReportData {
         if(n<1||n>max||s.contains("<script"))throw new JSONException("Invalid report field");return n;
     }
     static void validate(JSONObject report)throws JSONException {validate(report,ReportDetail.STANDARD);}
-    static void validate(JSONObject report,ReportDetail d)throws JSONException {
-        if(report.length()!=5)throw new JSONException("Unexpected fields");int total=field(report,"headline",d.headline);
+    static void validate(JSONObject report,ReportDetail d)throws JSONException {validate(report,d,1.0);}
+    /** Length tolerance for a paid response that already arrived: structure stays strict, text lengths may exceed the targets by this factor. */
+    static final double PAID_LENGTH_TOLERANCE=1.5;
+    private static int scaled(int max,double scale){return (int)Math.ceil(max*scale);}
+    static void validate(JSONObject report,ReportDetail d,double scale)throws JSONException {
+        if(report.length()!=5)throw new JSONException("Unexpected fields");int total=field(report,"headline",scaled(d.headline,scale));
         JSONArray insights=report.getJSONArray("insights"),actions=report.getJSONArray("actions"),lenses=report.getJSONArray("lenses"),limits=report.getJSONArray("limits");
         for(JSONArray a:new JSONArray[]{insights,actions,lenses,limits})if(a.length()<1||a.length()>d.cards)throw new JSONException("Invalid card count");
-        for(int i=0;i<insights.length();i++){JSONObject x=insights.getJSONObject(i);if(x.length()!=2)throw new JSONException("fields");total+=field(x,"title",d.insightTitle)+field(x,"detail",d.insightDetail);}
+        for(int i=0;i<insights.length();i++){JSONObject x=insights.getJSONObject(i);if(x.length()!=2)throw new JSONException("fields");total+=field(x,"title",scaled(d.insightTitle,scale))+field(x,"detail",scaled(d.insightDetail,scale));}
         for(int i=0;i<actions.length();i++){
             JSONObject x=actions.getJSONObject(i);boolean personal=x.has("why");
             if(x.length()!=(personal?5:4))throw new JSONException("fields");
-            total+=field(x,"title",d.actionTitle)+field(x,"step",d.step)+field(x,"effect",d.effect);
+            total+=field(x,"title",scaled(d.actionTitle,scale))+field(x,"step",scaled(d.step,scale))+field(x,"effect",scaled(d.effect,scale));
             if(!(x.get("cue") instanceof String))throw new JSONException("Expected context text");
-            if(!x.getString("cue").isEmpty())total+=field(x,"cue",d.cue);
-            if(personal)total+=field(x,"why",d.why);
+            if(!x.getString("cue").isEmpty())total+=field(x,"cue",scaled(d.cue,scale));
+            if(personal)total+=field(x,"why",scaled(d.why,scale));
         }
-        for(int i=0;i<lenses.length();i++){JSONObject x=lenses.getJSONObject(i);if(x.length()!=3)throw new JSONException("fields");total+=field(x,"name",d.lensName)+field(x,"detail",d.lensDetail);if(!Arrays.asList("habit","plan","monitor","none").contains(x.getString("source_id")))throw new JSONException("Invalid source");}
-        for(int i=0;i<limits.length();i++){String s=limits.getString(i);int n=s.codePointCount(0,s.length());if(n<1||n>d.limit)throw new JSONException("Invalid limit");total+=n;}
-        if(total>d.total)throw new JSONException("Report too long");
+        for(int i=0;i<lenses.length();i++){JSONObject x=lenses.getJSONObject(i);if(x.length()!=3)throw new JSONException("fields");total+=field(x,"name",scaled(d.lensName,scale))+field(x,"detail",scaled(d.lensDetail,scale));if(!Arrays.asList("habit","plan","monitor","none").contains(x.getString("source_id")))throw new JSONException("Invalid source");}
+        for(int i=0;i<limits.length();i++){String s=limits.getString(i);int n=s.codePointCount(0,s.length());if(n<1||n>scaled(d.limit,scale))throw new JSONException("Invalid limit");total+=n;}
+        if(total>scaled(d.total,scale))throw new JSONException("Report too long");
     }
     private ReportData(){}
 }
