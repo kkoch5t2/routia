@@ -39,6 +39,21 @@
 既存利用者へのアップデートには、従来と同じ正式な署名鍵を使ってください。
 テスト用鍵で署名したAPKはリリースしません。
 
+## 料金情報の更新（有料AIレポート）
+
+`ReportBudget.PRICE_CHECKED` の日付から30日後（`PRICE_VALID_DAYS`）を過ぎると、有料生成は自動で止まります。
+期限の7日前から画面で予告します。毎週月曜に `price-expiry` ワークフローが期限を確認し、14日以内になるとIssueを作ります。
+手元でも `python3 scripts/check-price-expiry.py` で残り日数を確認できます。
+
+更新手順:
+
+1. OpenAIの公式料金ページで、使うモデルのStandard・短いコンテキストの入力・12時間キャッシュ書き込み・出力の単価と、モデルIDを確認する。
+2. `ReportBudget.MODELS` の単価とID、`YEN_PER_USD`、`PRICE_CHECKED`（確認した日）を更新する。値が変わらなくても `PRICE_CHECKED` は更新する。
+3. READMEと `AI-REPORTS.md` の金額の目安（モデルごとの円の幅）を、新しい単価で計算し直す。
+4. `versionCode` と `versionName` を上げ、`bash scripts/test-domain.sh` と `./gradlew --no-daemon lintRelease` を実行する。
+5. PRを作ってCIを通し、マージ後に署名済みAPKを作る。
+6. 実機への適用は、利用者が指定した端末・順番・タイミングで行う。
+
 ## ライセンスとデータ
 
 この公開ではRoutia独自のコード・文書・キャラクター素材の権利を留保します。
