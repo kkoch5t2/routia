@@ -60,12 +60,25 @@ final class HabitDataTransfer {
         LinearLayout backup = activity.card(content);
         backup.addView(activity.text("機種変更用バックアップ", 20, activity.INK, true));
         activity.space(backup, 10);
-        activity.sub(backup, "習慣の設定、達成記録、メモ、完走した集中履歴、継続チケットをファイルに保存できます。復元は習慣が0件の端末で行えます。");
+        activity.sub(backup, "習慣の設定、達成記録、メモ、完走した集中履歴、継続チケット、保存済みの継続レビュー（AIが作成した内容）をファイルに保存できます。APIキーと通知・表示の設定は含まれません。復元は習慣が0件の端末で行えます。");
+        activity.space(backup, 8);
+        activity.sub(backup, lastBackupLabel());
         activity.space(backup, 14);
         backup.addView(activity.button("バックアップを保存", false,
             () -> pickBackupFile(HabitBackup.createDocument(LocalDate.now()), CREATE_HABIT_BACKUP)));
         activity.space(backup, 8);
         backup.addView(activity.button("バックアップから復元", false, this::confirmBackupRestore));
+    }
+
+    private static final String BACKUP_PREFS = "routia_backup", LAST_SAVED = "last_saved";
+
+    /** The day a backup file was last written from this device, or a reminder to make one. */
+    private String lastBackupLabel() {
+        String saved = activity.getSharedPreferences(BACKUP_PREFS, Context.MODE_PRIVATE).getString(LAST_SAVED, "");
+        try {
+            if (!saved.isEmpty()) return "最後にバックアップを保存した日：" + LocalDate.parse(saved).format(java.time.format.DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+        } catch (java.time.DateTimeException ignored) { /* Treated as never saved. */ }
+        return "まだバックアップを保存していません。機種変更やデータ消去の前に保存してください。";
     }
 
     private void historyCsvSettings(LinearLayout content) {
@@ -164,7 +177,7 @@ final class HabitDataTransfer {
             return;
         }
         Ui.show(Ui.sheet(activity, "", "習慣データを復元する？",
-            "別の端末で保存したRoutiaのバックアップを選ぶと、習慣と記録を復元します。継続レビューやAPIキーは引き継ぎ対象外です。",
+            "別の端末で保存したRoutiaのバックアップを選ぶと、習慣・記録と、保存済みの継続レビューを復元します。APIキーは引き継がないため、継続レビューを使う場合は設定でもう一度入力してください。復元しても継続レビューは自動ではオンになりません。",
             "ファイルを選ぶ", () -> pickBackupFile(HabitBackup.openDocument(), RESTORE_HABIT_BACKUP)), activity);
     }
 
@@ -207,6 +220,7 @@ final class HabitDataTransfer {
                     }
                 } else {
                     HabitBackup.save(app, file);
+                    app.getSharedPreferences(BACKUP_PREFS, Context.MODE_PRIVATE).edit().putString(LAST_SAVED, LocalDate.now().toString()).apply();
                     message = "バックアップを保存しました。";
                 }
             } catch (HabitBackup.ExistingHabits existing) {
@@ -220,7 +234,10 @@ final class HabitDataTransfer {
                 BACKUP_IN_PROGRESS.set(false);
             }
             String result = message;
-            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(app, result, Toast.LENGTH_LONG).show());
+            new Handler(Looper.getMainLooper()).post(() -> {
+                Toast.makeText(app, result, Toast.LENGTH_LONG).show();
+                if (!restore && result.startsWith("バックアップを保存しました")) activity.render();
+            });
         }, "routia-habit-backup").start();
     }
 
