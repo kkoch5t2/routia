@@ -25,7 +25,7 @@ final class LanguageTest {
             check("ja".equals(S.locale().getLanguage()) && S.japanese(), "Japanese pin selects Japanese resources");
             String channelJa = S.s(R.string.reminders_003), unitJa = Ui.unit("分"), timesJa = Ui.unit("回");
             check(hasJapanese(channelJa) && "分".equals(unitJa) && "回".equals(timesJa), "Japanese strings and units");
-            check(Ui.dangerous("記録を消す"), "Japanese danger words");
+            check(Ui.dangerous("記録を削除"), "Japanese danger words");
 
             AppLanguage.pinForTests("en");
             check("en".equals(S.locale().getLanguage()) && !S.japanese(), "English pin selects English resources");
