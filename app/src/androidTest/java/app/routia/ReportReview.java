@@ -607,7 +607,7 @@ final class ReportReview {
             ReportBudget.Options o=new ReportBudget.Options(ReportBudget.MODEL,300,d);
             JSONObject request=ReportData.request(new JSONObject(),o);
             String instructions=request.getString("instructions");
-            check(instructions.contains(d.label)&&instructions.contains(d.range)&&instructions.contains("水増し"),"depth controls analysis and permits shorter useful reports");
+            check(instructions.contains(d.label())&&instructions.contains(d.range())&&instructions.contains("水増し"),"depth controls analysis and permits shorter useful reports");
             JSONObject props=request.getJSONObject("text").getJSONObject("format").getJSONObject("schema").getJSONObject("properties");
             check(props.getJSONObject("headline").getInt("maxLength")==d.headline,"schema uses selected depth");
             ReportData.validate(personalFixture(),d);n++;

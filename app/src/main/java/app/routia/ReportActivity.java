@@ -67,84 +67,84 @@ public final class ReportActivity extends ReportScreenActivity {
     void paragraph(LinearLayout p,String s){text(p,s,14,Ui.MUTED,false);}
     void render(){
         root.removeAllViews();ReportStore.Item item=selected<0?null:reports.item(selected);renderState=item==null?"":item.state();result=null;
-        try{facts=item==null?ReportData.snapshot(store,habit,LocalDate.now(),reports):new JSONObject(item.snapshot());if(item!=null&&item.state().equals("complete")){result=new JSONObject(item.result());ReportData.validate(result,item.detail().isEmpty()?ReportDetail.STANDARD:ReportDetail.fromId(item.detail()));}}
+        try{facts=item==null?ReportData.snapshot(store,habit,LocalDate.now(),reports):new JSONObject(item.snapshot());if(item!=null&&item.state().equals("complete")){result=new JSONObject(item.result());ReportData.validate(result,item.detail().isEmpty()?ReportDetail.STANDARD:ReportDetail.fromId(item.detail()),1.0,ReportData.english(facts));}}
         catch(JSONException e){facts=new JSONObject();result=null;}
         LinearLayout head=screenHeader(item==null?habit.goal():item.goal());gap(head,5);
-        text(head,result==null?"AIのアドバイス：未生成":"AIのアドバイス：生成済み · "+facts.optString("as_of")+" の記録",12,Ui.MUTED,false);
-        if(item!=null&&item.state().equals("complete"))text(head,"生成日："+ReportCatalog.generated(item.completedAt(),ZoneId.systemDefault()),12,Ui.MUTED,false);
+        text(head,result==null?S.s(R.string.report_activity_001):S.f(R.string.report_activity_generated_asof,facts.optString("as_of")),12,Ui.MUTED,false);
+        if(item!=null&&item.state().equals("complete"))text(head,S.f(R.string.report_activity_generated_on,ReportCatalog.generated(item.completedAt(),ZoneId.systemDefault())),12,Ui.MUTED,false);
         root.addView(head);
         tabs=row();tabs.setPadding(dp(16),0,dp(16),dp(10));
-        String[] names={"要点","傾向","改善策","根拠"};
-        for(int at=0;at<4;at++){final int index=at;TextView b=Ui.button(activity,names[at],at==tab,()->{tab=index;render();});b.setTextSize(14);b.setPadding(dp(5),dp(11),dp(5),dp(11));b.setMinHeight(dp(48));b.setSelected(tab==at);b.setContentDescription(names[at]+(tab==at?"、選択中":"タブ"));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),0,dp(3),0);tabs.addView(b,p);}root.addView(tabs);
+        String[] names={S.s(R.string.report_activity_002),S.s(R.string.report_activity_003),S.s(R.string.report_activity_004),S.s(R.string.report_activity_005)};
+        for(int at=0;at<4;at++){final int index=at;TextView b=Ui.button(activity,names[at],at==tab,()->{tab=index;render();});b.setTextSize(14);b.setPadding(dp(5),dp(11),dp(5),dp(11));b.setMinHeight(dp(48));b.setSelected(tab==at);b.setContentDescription(names[at]+(tab==at?S.s(R.string.report_activity_006):S.s(R.string.report_activity_007)));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),0,dp(3),0);tabs.addView(b,p);}root.addView(tabs);
         scroll=new ScrollView(activity);body=Ui.col(activity);body.setPadding(dp(20),dp(5),dp(20),dp(24));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(tab==0)overview(item);else if(tab==1)trends();else if(tab==2)actions();else evidence();
         LinearLayout footer=screenFooter();
-        footer.addView(Ui.button(activity,"継続レビューの共通設定",false,this::configure));gap(footer,8);
+        footer.addView(Ui.button(activity,S.s(R.string.report_activity_008),false,this::configure));gap(footer,8);
         addBack(footer);root.addView(footer);
         root.requestApplyInsets();
     }
     LinearLayout aiCard(String title){
-        LinearLayout c=card(title);text(c,"🤖 AIが生成したアドバイス",LABEL_SP,Ui.GREEN,true);gap(c,8);return c;
+        LinearLayout c=card(title);text(c,S.s(R.string.report_activity_009),LABEL_SP,Ui.GREEN,true);gap(c,8);return c;
     }
     void aiEmpty(){
-        LinearLayout c=card("AIのアドバイスはまだありません");
-        paragraph(c,"生成すると、あなたの記録をもとにした分析と、次回試す具体策がここに表示されます。");
+        LinearLayout c=card(S.s(R.string.report_activity_010));
+        paragraph(c,S.s(R.string.report_activity_011));
     }
     void overview(ReportStore.Item item){
         if(result!=null){
-            LinearLayout lead=aiCard("今回のアドバイス");text(lead,result.optString("headline"),BODY_SP,Ui.INK,false);
+            LinearLayout lead=aiCard(S.s(R.string.report_activity_012));text(lead,result.optString("headline"),BODY_SP,Ui.INK,false);
             JSONArray items=result.optJSONArray("actions");
             if(items!=null&&items.length()>0){
-                JSONObject first=items.optJSONObject(0);gap(lead,14);text(lead,"次の1回で試すこと",LABEL_SP,Ui.GREEN,true);
+                JSONObject first=items.optJSONObject(0);gap(lead,14);text(lead,S.s(R.string.report_activity_013),LABEL_SP,Ui.GREEN,true);
                 gap(lead,5);text(lead,first.optString("step"),BODY_SP,Ui.INK,false);gap(lead,12);
-                lead.addView(Ui.button(activity,"提案の理由・やり方を見る",false,()->{tab=2;render();}));
-                if(!first.has("why")){gap(lead,8);paragraph(lead,"表示中は以前の形式のレポートです。改善後の分析は次回の生成から反映されます。");}
+                lead.addView(Ui.button(activity,S.s(R.string.report_activity_014),false,()->{tab=2;render();}));
+                if(!first.has("why")){gap(lead,8);paragraph(lead,S.s(R.string.report_activity_015));}
             }
         }else aiEmpty();
         reviewControl();
         if(result==null&&item!=null){
-            LinearLayout c=card("生成の状態");
-            paragraph(c,item.state().equals("queued")||item.state().equals("counting")||item.state().equals("sending")?"生成しています。画面を閉じても処理は続きます。":item.state().equals("complete")?"保存済みレポートを開けませんでした。":item.problem());
-            if(item.reserved()>0){gap(c,8);paragraph(c,item.estimated()>0?"利用料の計算目安："+Ui.number(item.estimated())+"円":"費用の確保枠："+Ui.number(item.reserved())+"円相当。実際の利用料は未確認です。");}
+            LinearLayout c=card(S.s(R.string.report_activity_016));
+            paragraph(c,item.state().equals("queued")||item.state().equals("counting")||item.state().equals("sending")?S.s(R.string.report_activity_017):item.state().equals("complete")?S.s(R.string.report_activity_018):item.problem());
+            if(item.reserved()>0){gap(c,8);paragraph(c,item.estimated()>0?S.f(R.string.report_activity_cost_estimated,Ui.number(item.estimated())):S.f(R.string.report_activity_cost_reserved,Ui.number(item.reserved())));}
         }
-        LinearLayout foot=card("生成と設定");
+        LinearLayout foot=card(S.s(R.string.report_activity_019));
         if(item!=null&&item.state().equals("complete")){
-            paragraph(foot,"このレポートの費用目安："+Ui.number(item.estimated())+"円相当");
-            gap(foot,6);paragraph(foot,item.model().isEmpty()?"旧レポート：生成時のモデル・上限は未保存です。":"生成時："+ReportBudget.model(item.model()).label()+" · 上限"+item.budget()+"円");
-            gap(foot,6);paragraph(foot,item.detail().isEmpty()?"レポートの詳しさ：未保存（以前のレポート）":"レポートの詳しさ："+ReportDetail.fromId(item.detail()).label);
-        }else paragraph(foot,"記録の日数とグラフは「傾向」タブで確認できます。AIの分析とは分けて表示します。");
+            paragraph(foot,S.f(R.string.report_activity_cost_guide,Ui.number(item.estimated())));
+            gap(foot,6);paragraph(foot,item.model().isEmpty()?S.s(R.string.report_activity_020):S.f(R.string.report_activity_at_generation,ReportBudget.model(item.model()).label(),item.budget()));
+            gap(foot,6);paragraph(foot,item.detail().isEmpty()?S.s(R.string.report_activity_021):S.f(R.string.report_activity_depth_line,ReportDetail.fromId(item.detail()).label()));
+        }else paragraph(foot,S.s(R.string.report_activity_022));
 
         List<ReportStore.Item> historyItems=reports.all(habit.id());
-        if(historyItems.size()>1){gap(foot,10);foot.addView(Ui.button(activity,"過去のレポート",false,()->{
-            String[] titles=new String[historyItems.size()];for(int i=0;i<titles.length;i++)titles[i]=(historyItems.get(i).state().equals("complete")?ReportCatalog.generated(historyItems.get(i).completedAt(),ZoneId.systemDefault()):"未完成")+" · "+historyItems.get(i).week()+" の週";
-            new AlertDialog.Builder(activity).setTitle("過去のレポート").setItems(titles,(d,which)->{selected=historyItems.get(which).id();render();}).setNegativeButton("閉じる",null).show();
+        if(historyItems.size()>1){gap(foot,10);foot.addView(Ui.button(activity,S.s(R.string.report_activity_023),false,()->{
+            String[] titles=new String[historyItems.size()];for(int i=0;i<titles.length;i++)titles[i]=(historyItems.get(i).state().equals("complete")?ReportCatalog.generated(historyItems.get(i).completedAt(),ZoneId.systemDefault()):S.s(R.string.report_activity_024))+S.f(R.string.report_activity_week_suffix,historyItems.get(i).week());
+            new AlertDialog.Builder(activity).setTitle(S.s(R.string.report_activity_023)).setItems(titles,(d,which)->{selected=historyItems.get(which).id();render();}).setNegativeButton(S.s(R.string.report_activity_025),null).show();
         }));}
     }
     void reviewControl(){
         ReportStore.Item current=null;String week=Rules.week(LocalDate.now()).toString();
         for(ReportStore.Item r:reports.all(habit.id()))if(r.week().equals(week)){current=r;break;}
         final ReportStore.Item job=current;
-        LinearLayout controls=card("💰️ 今週のレビュー");
+        LinearLayout controls=card(S.s(R.string.report_activity_026));
         ReportBudget.Options options=ReportSettings.options(activity);
-        paragraph(controls,ReportBudget.model(options.model()).label()+" · 1回の上限 "+options.limitYen()+"円相当 · "+options.detail().label);
-        paragraph(controls,"金額の目安（仮条件）："+ReportBudget.referenceLabel(options.model(),options.detail())+"。実測前の試算です。");
+        paragraph(controls,S.f(R.string.report_activity_controls_line,ReportBudget.model(options.model()).label(),options.limitYen(),options.detail().label()));
+        paragraph(controls,S.f(R.string.report_activity_guide_line,ReportBudget.referenceLabel(options.model(),options.detail())));
         paragraph(controls,ReportConsent.monthly(options,ReportSettings.monthUsed(activity)));
         gap(controls,8);
         if(job!=null&&(job.state().equals("complete")||job.reserved()>0||job.state().equals("queued")||job.state().equals("counting")||job.state().equals("sending"))){
-            paragraph(controls,job.state().equals("complete")?"今週分は作成済みです。追加の有料生成は行いません。":job.state().equals("stopped")?"送信結果を確認できず停止しています。費用が発生した可能性があるため再送しません。":"今週分の処理を準備・実行中です。");
-            gap(controls,12);controls.addView(Ui.button(activity,job.state().equals("complete")?"今週のレビューを見る":"処理状況を見る",true,()->{selected=job.id();render();}));
+            paragraph(controls,job.state().equals("complete")?S.s(R.string.report_activity_027):job.state().equals("stopped")?S.s(R.string.report_activity_028):S.s(R.string.report_activity_029));
+            gap(controls,12);controls.addView(Ui.button(activity,job.state().equals("complete")?S.s(R.string.report_activity_030):S.s(R.string.report_activity_031),true,()->{selected=job.id();render();}));
             if(job.state().equals("stopped")&&job.reserved()>0&&job.result().isEmpty()){
-                gap(controls,8);paragraph(controls,"OpenAIの利用状況画面でこの依頼が課金されていないと確認できた場合は、解除して作り直せます。");
-                gap(controls,8);controls.addView(Ui.button(activity,"課金されていないことを確認した",false,()->confirmRelease(job.id())));
+                gap(controls,8);paragraph(controls,S.s(R.string.report_activity_032));
+                gap(controls,8);controls.addView(Ui.button(activity,S.s(R.string.report_activity_033),false,()->confirmRelease(job.id())));
             }
         }else{
             if(!ReportSettings.featureEnabled(activity)){
-                paragraph(controls,"継続レビュー全体がオフです。新しいレビューは生成しません。設定タブからオンにできます。");gap(controls,12);
-                controls.addView(Ui.button(activity,"設定タブを開く",false,()->startActivity(MainActivity.settingsIntent(activity))));return;
+                paragraph(controls,S.s(R.string.report_activity_034));gap(controls,12);
+                controls.addView(Ui.button(activity,S.s(R.string.report_activity_035),false,()->startActivity(MainActivity.settingsIntent(activity))));return;
             }
-            String reason=!ReportSettings.configured(activity)?(ReportSettings.habitEnabled(activity,habit.id())?"APIキーが未設定です。共通設定で登録してください。":"APIキーを登録し、この目標をオンにしてください。"):!ReportSettings.habitEnabled(activity,habit.id())?"この目標はオフです。共通設定でオンにしてください。":"未達を待たずに、手動で1回試せます。API実費が発生し、この目標の今週1回分に数えます。";
+            String reason=!ReportSettings.configured(activity)?(ReportSettings.habitEnabled(activity,habit.id())?S.s(R.string.report_activity_036):S.s(R.string.report_activity_037)):!ReportSettings.habitEnabled(activity,habit.id())?S.s(R.string.report_activity_038):S.s(R.string.report_activity_039);
             paragraph(controls,reason);gap(controls,12);
-            controls.addView(Ui.button(activity,"今週のレポートを作る（有料）",true,()->{
+            controls.addView(Ui.button(activity,S.s(R.string.report_activity_040),true,()->{
                 if(!ReportSettings.active(activity,habit.id())){if(!ReportSettings.featureEnabled(activity))startActivity(MainActivity.settingsIntent(activity));else configure();return;}
                 generate();
             }));
@@ -159,33 +159,33 @@ public final class ReportActivity extends ReportScreenActivity {
         else{
             JSONArray a=result.optJSONArray("insights");if(a!=null)for(int i=0;i<a.length();i++){
                 JSONObject x=a.optJSONObject(i);LinearLayout insight=aiCard(x.optString("title"));
-                text(insight,"記録の解釈・原因は仮説",11,Ui.MUTED,false);gap(insight,5);text(insight,x.optString("detail"),BODY_SP,Ui.INK,false);
+                text(insight,S.s(R.string.report_activity_041),11,Ui.MUTED,false);gap(insight,5);text(insight,x.optString("detail"),BODY_SP,Ui.INK,false);
             }
         }
-        LinearLayout stats=card("📊 記録からの集計");LinearLayout tiles=row();
-        tile(tiles,"今の連続",facts.optInt("streak")+"日");tile(tiles,"これまで",facts.optInt("total")+"日");tile(tiles,"最長",facts.optInt("best")+"日");stats.addView(tiles);
-        gap(stats,8);paragraph(stats,"集計対象："+facts.optString("as_of")+"まで。"+(selected<0?"現在の記録です。":"レビュー作成時点の記録です。以降の追記・修正は反映されません。"));
-        LinearLayout c=card("📊 曜日ごとの実記録");paragraph(c,"対象日までの直近28日。達成済みの当日も含みます。");gap(c,8);
+        LinearLayout stats=card(S.s(R.string.report_activity_042));LinearLayout tiles=row();
+        tile(tiles,S.s(R.string.report_activity_043),S.p(R.plurals.main_days,facts.optInt("streak"),facts.optInt("streak")));tile(tiles,S.s(R.string.report_activity_044),S.p(R.plurals.main_days,facts.optInt("total"),facts.optInt("total")));tile(tiles,S.s(R.string.report_activity_045),S.p(R.plurals.main_days,facts.optInt("best"),facts.optInt("best")));stats.addView(tiles);
+        gap(stats,8);paragraph(stats,S.f(R.string.report_activity_covers,facts.optString("as_of"))+(selected<0?S.s(R.string.report_activity_046):S.s(R.string.report_activity_047)));
+        LinearLayout c=card(S.s(R.string.report_activity_048));paragraph(c,S.s(R.string.report_activity_049));gap(c,8);
         c.addView(new ReportVisuals(activity,facts,ReportVisuals.WEEKDAY),new LinearLayout.LayoutParams(-1,dp(210)));
-        paragraph(c,"達成日 / 対象日。ミニ達成も含み、チケットは加算しません。");
+        paragraph(c,S.s(R.string.report_activity_050));
         ReportChartData data=ReportVisuals.chartData(facts);
         if(data!=null){
-            LinearLayout history=card(data.numeric?"📈 取り組み量の推移":"📈 累計達成日数の推移");
-            paragraph(history,"直近28日 · "+shortDate(data.start.toString())+"〜"+shortDate(data.end.toString())+"の記録");
+            LinearLayout history=card(data.numeric?S.s(R.string.report_activity_051):S.s(R.string.report_activity_052));
+            paragraph(history,S.f(R.string.report_activity_last28,shortDate(data.start.toString()),shortDate(data.end.toString())));
             if(data.numeric){
-                gap(history,8);text(history,"合計 "+Ui.number(data.amountTotal)+data.unit+" · 量の記録 "+data.measured+"日",BODY_SP,Ui.INK,true);
+                gap(history,8);text(history,S.p(R.plurals.report_activity_amount_total,data.measured,Ui.number(data.amountTotal)+Ui.unit(data.unit),data.measured),BODY_SP,Ui.INK,true);
             }
             boolean drawable=data.numeric?data.measured>0:facts.optInt("total")>0;
             if(drawable){gap(history,8);history.addView(new ReportVisuals(activity,facts,ReportVisuals.SERIES),new LinearLayout.LayoutParams(-1,dp(160)));}
             gap(history,8);
-            paragraph(history,data.numeric?data.measured>0?"数値を記録した日の実施量です。未記録はゼロにせず、線をつなぎません。":"実施量の数値がまだ記録されていません。":drawable?"実際に達成した日だけ累計が増えます。チケットは加算しません。":"達成の記録が増えると推移を表示します。");
+            paragraph(history,data.numeric?data.measured>0?S.s(R.string.report_activity_053):S.s(R.string.report_activity_054):drawable?S.s(R.string.report_activity_055):S.s(R.string.report_activity_056));
         }
         JSONArray runs=facts.optJSONArray("runs");if(runs!=null&&runs.length()>0){
-            LinearLayout periods=card("📊 記録が続いた期間");for(int i=Math.max(0,runs.length()-3);i<runs.length();i++){
+            LinearLayout periods=card(S.s(R.string.report_activity_057));for(int i=Math.max(0,runs.length()-3);i<runs.length();i++){
                 JSONObject run=runs.optJSONObject(i);if(run==null)continue;
                 text(periods,shortDate(run.optString("first"))+" → "+shortDate(run.optString("last")),14,Ui.INK,true);
-                paragraph(periods,run.optInt("achieved")+"日達成 · "+(run.optBoolean("ended")?"その後に未記録日あり":"現在の期間"));gap(periods,10);
-            }paragraph(periods,"実際にやめた理由や時刻を示すものではありません。");
+                paragraph(periods,S.p(R.plurals.report_activity_run,run.optInt("achieved"),run.optInt("achieved"),run.optBoolean("ended")?S.s(R.string.report_activity_058):S.s(R.string.report_activity_059)));gap(periods,10);
+            }paragraph(periods,S.s(R.string.report_activity_060));
         }
     }
     void actions(){
@@ -193,15 +193,15 @@ public final class ReportActivity extends ReportScreenActivity {
         JSONArray items=result.optJSONArray("actions");if(items==null)return;
         for(int i=0;i<items.length();i++){
             JSONObject x=items.optJSONObject(i);LinearLayout c=aiCard((i+1)+". "+x.optString("title"));
-            if(x.has("why")){text(c,"あなたにこの提案をする理由",LABEL_SP,Ui.GREEN,true);gap(c,4);text(c,x.optString("why"),BODY_SP,Ui.INK,false);gap(c,14);}
+            if(x.has("why")){text(c,S.s(R.string.report_activity_061),LABEL_SP,Ui.GREEN,true);gap(c,4);text(c,x.optString("why"),BODY_SP,Ui.INK,false);gap(c,14);}
             String context=x.optString("cue");
             if(!context.isEmpty()){
-                flowBox(c,"試す場面",context,Ui.PALE);
+                flowBox(c,S.s(R.string.report_activity_062),context,Ui.PALE);
                 c.addView(new ReportVisuals(activity,facts,ReportVisuals.ARROW),new LinearLayout.LayoutParams(-1,dp(24)));
             }
-            flowBox(c,"次の1回で変えること",x.optString("step"),Ui.BG);
+            flowBox(c,S.s(R.string.report_activity_063),x.optString("step"),Ui.BG);
             c.addView(new ReportVisuals(activity,facts,ReportVisuals.ARROW),new LinearLayout.LayoutParams(-1,dp(24)));
-            flowBox(c,"試したあとに確かめること",x.optString("effect"),Ui.PALE);
+            flowBox(c,S.s(R.string.report_activity_064),x.optString("effect"),Ui.PALE);
         }
     }
     void flowBox(LinearLayout c,String label,String value,int color){
@@ -214,18 +214,18 @@ public final class ReportActivity extends ReportScreenActivity {
             JSONArray lenses=result.optJSONArray("lenses");if(lenses!=null)for(int i=0;i<lenses.length();i++){
                 JSONObject x=lenses.optJSONObject(i);LinearLayout c=aiCard(x.optString("name"));text(c,x.optString("detail"),BODY_SP,Ui.INK,false);gap(c,8);
                 String source=x.optString("source_id");boolean known=false;
-                for(String[] s:ReportData.SOURCES)if(s[0].equals(source)){known=true;text(c,"研究を本人の記録に当てはめた仮説",11,Ui.GREEN,true);gap(c,8);c.addView(Ui.button(activity,s[2]+" ↗",false,()->openSource(s[3])));break;}
-                if(!known)text(c,"研究での裏付けが未確認の提案",11,Ui.MUTED,false);
+                for(String[] s:ReportData.sources())if(s[0].equals(source)){known=true;text(c,S.s(R.string.report_activity_065),11,Ui.GREEN,true);gap(c,8);c.addView(Ui.button(activity,s[2]+" ↗",false,()->openSource(s[3])));break;}
+                if(!known)text(c,S.s(R.string.report_activity_066),11,Ui.MUTED,false);
             }
         }
-        LinearLayout limits=card("この分析で分からないこと");
+        LinearLayout limits=card(S.s(R.string.report_activity_067));
         JSONArray uncertainty=result==null?facts.optJSONArray("limitations"):result.optJSONArray("limits");
-        if(uncertainty!=null)for(int i=0;i<Math.min(3,uncertainty.length());i++){paragraph(limits,"・"+uncertainty.optString(i));gap(limits,8);}
-        LinearLayout basis=card("分析の見方");paragraph(basis,"日数とグラフは記録から計算。原因や改善策はAIの仮説です。改善策を試したあとの記録で、本人に合うか確かめます。");
-        gap(basis,10);paragraph(basis,"参照資料は、習慣形成・実行計画・進捗記録の研究。出典リンクから内容を確認できます。");
+        if(uncertainty!=null)for(int i=0;i<Math.min(3,uncertainty.length());i++){paragraph(limits,S.s(R.string.report_activity_bullet)+uncertainty.optString(i));gap(limits,8);}
+        LinearLayout basis=card(S.s(R.string.report_activity_068));paragraph(basis,S.s(R.string.report_activity_069));
+        gap(basis,10);paragraph(basis,S.s(R.string.report_activity_070));
     }
     String shortDate(String day){try{LocalDate d=LocalDate.parse(day);return d.getMonthValue()+"/"+d.getDayOfMonth();}catch(Exception e){return day;}}
-    void openSource(String url){try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(ActivityNotFoundException e){Toast.makeText(activity,"リンクを開けるアプリがありません",Toast.LENGTH_LONG).show();}}
+    void openSource(String url){try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(ActivityNotFoundException e){Toast.makeText(activity,S.s(R.string.report_activity_071),Toast.LENGTH_LONG).show();}}
     void generate(){
         if(consentDialog!=null&&consentDialog.isShowing())return;
         if(!ReportSettings.active(activity,habit.id())){if(!ReportSettings.featureEnabled(activity))startActivity(MainActivity.settingsIntent(activity));else configure();return;}
@@ -234,18 +234,18 @@ public final class ReportActivity extends ReportScreenActivity {
             try{
                 selected=ReportRunner.enqueue(activity,habit,approved);ReportRunner.work(activity,null);render();
             }catch(JSONException|IllegalArgumentException e){
-                Toast.makeText(activity,e instanceof IllegalArgumentException&&e.getMessage()!=null?e.getMessage():"対象目標・設定・今週の生成状況を確認してください",Toast.LENGTH_LONG).show();render();
+                Toast.makeText(activity,e instanceof IllegalArgumentException&&e.getMessage()!=null?e.getMessage():S.s(R.string.report_activity_072),Toast.LENGTH_LONG).show();render();
             }
         });
         consentDialog.setOnDismissListener(d->consentDialog=null);
     }
     /** A person-attested release of an unconfirmed paid request; it never resends anything by itself. */
     void confirmRelease(long id){
-        Ui.show(Ui.sheet(activity,"","課金なしを確認しましたか？",
-            "OpenAIの利用状況画面で、この週の依頼が課金されていないことを確認できた場合だけ解除してください。解除すると、この依頼の確保枠（今月の使用見込みに数えている分）が0円になり、料金を確認してから作り直せます。実際に課金されていた場合、作り直すともう一度課金されます。確認できないときは解除しないでください。",
-            "課金されていないことを確認して解除",()->{
+        Ui.show(Ui.sheet(activity,"",S.s(R.string.report_activity_073),
+            S.s(R.string.report_activity_074),
+            S.s(R.string.report_activity_075),()->{
                 boolean released=reports.releaseUnconfirmed(id);
-                Toast.makeText(activity,released?"解除しました。料金を確認して作り直せます。":"この依頼は解除できません。",Toast.LENGTH_LONG).show();
+                Toast.makeText(activity,released?S.s(R.string.report_activity_076):S.s(R.string.report_activity_077),Toast.LENGTH_LONG).show();
                 render();
             }),activity);
     }

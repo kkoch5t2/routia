@@ -39,7 +39,7 @@ final class TodayHabitOrder {
         List<Store.Habit> draft = habits();
         if (draft.size() < 2) return;
         LinearLayout form = activity.column();
-        activity.sub(form, "よく使う習慣を上に移動できます。");
+        activity.sub(form, S.s(R.string.today_habit_order_001));
         activity.space(form, 10);
         List<TextView> names = new ArrayList<>();
         List<TextView> upButtons = new ArrayList<>();
@@ -48,8 +48,8 @@ final class TodayHabitOrder {
             for (int index = 0; index < draft.size(); index++) {
                 String name = draft.get(index).goal();
                 names.get(index).setText(name);
-                upButtons.get(index).setContentDescription((index + 1) + "番目の「" + name + "」を上へ");
-                downButtons.get(index).setContentDescription((index + 1) + "番目の「" + name + "」を下へ");
+                upButtons.get(index).setContentDescription(S.f(R.string.today_habit_order_up, index + 1, name));
+                downButtons.get(index).setContentDescription(S.f(R.string.today_habit_order_down, index + 1, name));
             }
         };
         for (int index = 0; index < draft.size(); index++) {
@@ -83,7 +83,7 @@ final class TodayHabitOrder {
         }
         refresh.run();
         Dialog[] dialog = {null};
-        dialog[0] = activity.formDialog("", "習慣の並び替え", form, "順番を保存", () -> {
+        dialog[0] = activity.formDialog("", S.s(R.string.today_habit_order_002), form, S.s(R.string.today_habit_order_003), () -> {
             StringJoiner ids = new StringJoiner(",");
             for (Store.Habit habit : draft) ids.add(Long.toString(habit.id()));
             activity.getPreferences(Context.MODE_PRIVATE).edit().putString(TODAY_HABIT_ORDER, ids.toString()).apply();

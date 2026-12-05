@@ -6,9 +6,9 @@ public final class ReminderTimes {
     public static final int MAX=10;
     public static int[] defaults(){return new int[]{720,900,1080,1200,1320};}
     public static int[] validate(int[] input){
-        if(input==null||input.length>MAX)throw new IllegalArgumentException("通知は0〜10回で選んでください");
+        if(input==null||input.length>MAX)throw new IllegalArgumentException(Msg.t("reminder_times_001","通知は0〜10回で選んでください"));
         int[] result=input.clone();Arrays.sort(result);
-        for(int i=0;i<result.length;i++)if(result[i]<0||result[i]>=1440||i>0&&result[i]==result[i-1])throw new IllegalArgumentException("通知時刻は00:00〜23:59で、重複しないように選んでください");
+        for(int i=0;i<result.length;i++)if(result[i]<0||result[i]>=1440||i>0&&result[i]==result[i-1])throw new IllegalArgumentException(Msg.t("reminder_times_002","通知時刻は00:00〜23:59で、重複しないように選んでください"));
         return result;
     }
     public static int[] parse(String value){
@@ -19,7 +19,7 @@ public final class ReminderTimes {
     public static String encode(int[] times){int[] sorted=validate(times);StringJoiner out=new StringJoiner(",");for(int minute:sorted)out.add(Integer.toString(minute));return out.toString();}
     /** Retain selected times and suggest unused whole-hour times for added slots. */
     public static int[] resize(int[] selected,int count){
-        if(selected==null||count<0||count>MAX)throw new IllegalArgumentException("通知は0〜10回で選んでください");
+        if(selected==null||count<0||count>MAX)throw new IllegalArgumentException(Msg.t("reminder_times_001","通知は0〜10回で選んでください"));
         int[] result=Arrays.copyOf(selected,count);int[] candidates={720,900,1080,1200,1320,480,540,600,660,780,840,960,1020,1140,1260,1380,0};
         for(int at=selected.length;at<count;at++){
             for(int candidate:candidates){boolean used=false;for(int j=0;j<at;j++)if(result[j]==candidate){used=true;break;}if(!used){result[at]=candidate;break;}}

@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/domain-tests
-javac -d build/domain-tests app/src/main/java/app/routia/Rules.java app/src/main/java/app/routia/Progress.java tests/RulesTest.java tests/ProgressTest.java app/src/main/java/app/routia/ReminderTimes.java tests/ReminderTimesTest.java app/src/main/java/app/routia/Inputs.java tests/InputsTest.java app/src/main/java/app/routia/TicketRules.java tests/TicketRulesTest.java
+# Msg is the language lookup used by domain classes; without an installed source it returns the Japanese fallback text.
+javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/Msg.java
+javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/Rules.java app/src/main/java/app/routia/Progress.java tests/RulesTest.java tests/ProgressTest.java app/src/main/java/app/routia/ReminderTimes.java tests/ReminderTimesTest.java app/src/main/java/app/routia/Inputs.java tests/InputsTest.java app/src/main/java/app/routia/TicketRules.java tests/TicketRulesTest.java
 java -cp build/domain-tests RulesTest
 java -cp build/domain-tests ProgressTest
 
@@ -37,14 +39,17 @@ javac -cp build/domain-tests -d build/domain-tests tests/ReportBillingTest.java
 java -cp build/domain-tests ReportBillingTest
 
 
-javac -d build/domain-tests app/src/main/java/app/routia/ReportChartData.java tests/ReportChartDataTest.java
+javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/ReportChartData.java tests/ReportChartDataTest.java
 java -cp build/domain-tests ReportChartDataTest
 
-javac -d build/domain-tests app/src/main/java/app/routia/ReportProgression.java tests/ReportProgressionTest.java
+javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/ReportProgression.java tests/ReportProgressionTest.java
 java -cp build/domain-tests ReportProgressionTest
 
-javac -d build/domain-tests app/src/main/java/app/routia/ReportCatalog.java tests/ReportCatalogTest.java
+javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/ReportCatalog.java tests/ReportCatalogTest.java
 java -cp build/domain-tests ReportCatalogTest
 
-javac -d build/domain-tests app/src/main/java/app/routia/ReportApiError.java tests/ReportApiErrorTest.java
+javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/ReportApiError.java tests/ReportApiErrorTest.java
 java -cp build/domain-tests ReportApiErrorTest
+
+javac -d build/domain-tests tests/StringResourcesTest.java
+java -cp build/domain-tests StringResourcesTest

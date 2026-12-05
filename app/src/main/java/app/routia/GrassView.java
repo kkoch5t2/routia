@@ -13,19 +13,17 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.Locale;
 import java.util.ArrayList;
 /** GitHub-style weekly columns, with a fixed weekday rail supplied by the parent. */
 final class GrassView extends View {
     static final int[] COLORS=AchievementColors.calendar();
     static final int TICKET=5;
     static final int HEADER=36,STEP=22;
-    static final String[] WEEKDAYS={"日","月","火","水","木","金","土"};
+    static String[] weekdays(){return new String[]{S.s(R.string.grass_view_012),S.s(R.string.grass_view_006),S.s(R.string.grass_view_007),S.s(R.string.grass_view_008),S.s(R.string.grass_view_009),S.s(R.string.grass_view_010),S.s(R.string.grass_view_011)};}
     final String[] monthLabels;final int[] monthColumns,monthRows;final int naturalWidth,weekCount;
     final int[] colors;final int surface;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final LocalDate start,end,sunday;final int[] shades;final double[] values;final boolean numeric;final String unit;
-    private static final DateTimeFormatter SPOKEN_DATE =
-        DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.JAPANESE);
+    private static DateTimeFormatter spokenDate(){return DateTimeFormatter.ofPattern(S.s(R.string.grass_view_001),S.locale());}
     private static final int NO_DAY = Integer.MIN_VALUE;
     private final DayNodes dayNodes = new DayNodes();
     Consumer<LocalDate> onDayClick;
@@ -35,12 +33,12 @@ final class GrassView extends View {
     public GrassView(Context c){this(c,LocalDate.now(),LocalDate.now(),new int[]{0},new double[]{-1},false,"");}
     GrassView(Context c,LocalDate start,LocalDate end,int[] shades,double[] values,boolean numeric,String unit){super(c);colors=palette(c);surface=Ui.surface(c,Color.WHITE);this.start=start;this.end=end;this.shades=shades;this.values=values;this.numeric=numeric;this.unit=unit;sunday=start.minusDays(start.getDayOfWeek().getValue()%7);weekCount=(int)ChronoUnit.DAYS.between(sunday,end)/7+1;
         ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> columns=new ArrayList<>(),rows=new ArrayList<>();p.setTextSize(d(11));p.setTypeface(Typeface.DEFAULT_BOLD);float[] nextLabel={0,0};float width=d(2+weekCount*STEP+4);
-        for(LocalDate day=start;!day.isAfter(end);day=day.withDayOfMonth(1).plusMonths(1)){int col=(int)ChronoUnit.DAYS.between(sunday,day)/7;float x=d(2+col*STEP);String label=day.getYear()+"年"+day.getMonthValue()+"月";int row=x>=nextLabel[0]?0:1;labels.add(label);columns.add(col);rows.add(row);nextLabel[row]=x+p.measureText(label)+d(10);width=Math.max(width,nextLabel[row]);}
+        for(LocalDate day=start;!day.isAfter(end);day=day.withDayOfMonth(1).plusMonths(1)){int col=(int)ChronoUnit.DAYS.between(sunday,day)/7;float x=d(2+col*STEP);String label=day.format(DateTimeFormatter.ofPattern(S.s(R.string.grass_view_month_pattern),S.locale()));int row=x>=nextLabel[0]?0:1;labels.add(label);columns.add(col);rows.add(row);nextLabel[row]=x+p.measureText(label)+d(10);width=Math.max(width,nextLabel[row]);}
         monthLabels=labels.toArray(new String[0]);monthColumns=new int[columns.size()];monthRows=new int[columns.size()];for(int at=0;at<columns.size();at++){monthColumns[at]=columns.get(at);monthRows[at]=rows.get(at);}naturalWidth=(int)Math.ceil(width);
-        setContentDescription(numeric?"1マスは1日。縦は日曜から土曜、横は1週間。緑の段階は取り組んだ量を表します。赤いマスは継続チケットを自動使用した日。左右にスクロールし、タップで記録を表示。":"1マスは1日。縦は日曜から土曜、横は1週間。緑の段階はミニ達成・目標達成・チャレンジ達成の3段階。灰色は未記録。赤いマスは継続チケットを自動使用した日。左右にスクロールし、タップで記録を表示。");setFocusable(true);setClickable(true);}
+        setContentDescription(numeric?S.s(R.string.grass_view_002):S.s(R.string.grass_view_003));setFocusable(true);setClickable(true);}
     int width(){if(layoutMode>0)return Ui.dp(getContext(),7*cell);return naturalWidth;}
     int layoutMode,cell=19;
-    void compact(int mode,int size){layoutMode=mode;cell=size;setContentDescription((mode==1?"1週間のカレンダー。左から月曜〜日曜。":"月間カレンダー。左から日曜〜土曜。")+"日付をタップで、その日の記録を表示。赤いマスは継続チケットを自動使用した日。");}
+    void compact(int mode,int size){layoutMode=mode;cell=size;setContentDescription((mode==1?S.s(R.string.grass_view_004):S.s(R.string.grass_view_005))+S.s(R.string.grass_view_tap_hint));}
     int height(){if(layoutMode==0)return Ui.dp(getContext(),HEADER+7*STEP+2);int offset=layoutMode==1?0:start.getDayOfWeek().getValue()%7;int rows=(offset+shades.length+6)/7;return Ui.dp(getContext(),26+rows*cell+8);}
     static int blend(int from,int to,float amount){
         return Color.rgb(Math.round(Color.red(from)*(1-amount)+Color.red(to)*amount),Math.round(Color.green(from)*(1-amount)+Color.green(to)*amount),Math.round(Color.blue(from)*(1-amount)+Color.blue(to)*amount));
@@ -52,7 +50,7 @@ final class GrassView extends View {
     }
     int cellColor(int shade){return shade<0?blend(surface,colors[0],.42f):colors[shade];}
     void drawCompact(Canvas c){
-        String[] labels=layoutMode==1?new String[]{"月","火","水","木","金","土","日"}:WEEKDAYS;
+        String[] labels=layoutMode==1?new String[]{S.s(R.string.grass_view_006),S.s(R.string.grass_view_007),S.s(R.string.grass_view_008),S.s(R.string.grass_view_009),S.s(R.string.grass_view_010),S.s(R.string.grass_view_011),S.s(R.string.grass_view_012)}:weekdays();
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(12));p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));p.setColor(Ui.ink(getContext(),Ui.MUTED));
         for(int col=0;col<7;col++)c.drawText(labels[col],d(col*cell+cell/2f),d(17),p);
         int offset=layoutMode==1?0:start.getDayOfWeek().getValue()%7;
@@ -245,7 +243,7 @@ final class GrassView extends View {
 
         private String label(int index) {
             LocalDate day = start.plusDays(index);
-            return day.format(SPOKEN_DATE) + "、" + dayStatus.apply(day);
+            return day.format(spokenDate()) + S.s(R.string.grass_view_sep) + dayStatus.apply(day);
         }
 
         private void send(int index, int type) {
@@ -274,6 +272,6 @@ final class GrassView extends View {
     static final class WeekLabels extends View {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         public WeekLabels(Context c){super(c);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
-        @Override protected void onDraw(Canvas c){p.setColor(Ui.ink(getContext(),Ui.MUTED));p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(Ui.dp(getContext(),12));for(int row=0;row<7;row++)c.drawText(WEEKDAYS[row],Ui.dp(getContext(),2),Ui.dp(getContext(),HEADER+row*STEP+15),p);}
+        @Override protected void onDraw(Canvas c){p.setColor(Ui.ink(getContext(),Ui.MUTED));p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(Ui.dp(getContext(),12));for(int row=0;row<7;row++)c.drawText(weekdays()[row],Ui.dp(getContext(),2),Ui.dp(getContext(),HEADER+row*STEP+15),p);}
     }
 }

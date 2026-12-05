@@ -71,7 +71,7 @@ public final class Store extends SQLiteOpenHelper {
     public Goals goals(long id){
         Habit h=habit(id);if(h==null)return new Goals("","","");
         try(Cursor c=getReadableDatabase().rawQuery("SELECT full_goal,extra_goal FROM habits WHERE id=?",new String[]{""+id})){
-            return c.moveToFirst()?new Goals(HabitDefaults.minimum(h.minimum()),HabitDefaults.full(c.getString(0)),HabitDefaults.extra(c.getString(1))):new Goals(HabitDefaults.minimum(h.minimum()),HabitDefaults.FULL,HabitDefaults.EXTRA);
+            return c.moveToFirst()?new Goals(HabitDefaults.minimum(h.minimum()),HabitDefaults.full(c.getString(0)),HabitDefaults.extra(c.getString(1))):new Goals(HabitDefaults.minimum(h.minimum()),HabitDefaults.defaultFull(),HabitDefaults.defaultExtra());
         }
     }
     /** Legacy callers must not clear an already-saved description. */
@@ -80,9 +80,9 @@ public final class Store extends SQLiteOpenHelper {
     }
     public long saveConfiguredHabit(long id,String cue,String goal,String minimum,String full,String extra,String kind,double target,String unit,String description){
         description=Inputs.clean(description);
-        if(description.length()>1000)throw new IllegalArgumentException("やることの詳細は1000文字以内で入力してください");
+        if(description.length()>1000)throw new IllegalArgumentException(S.s(R.string.store_001));
         goal=HabitDefaults.title(goal);unit=HabitDefaults.unit(kind,unit);minimum=kind.equals("check")?HabitDefaults.minimum(minimum):Inputs.clean(minimum);full=HabitDefaults.full(full);extra=HabitDefaults.extra(extra);
-        if(full.length()>120||extra.length()>120)throw new IllegalArgumentException("基準は120文字以内で入力してください");
+        if(full.length()>120||extra.length()>120)throw new IllegalArgumentException(S.s(R.string.store_002));
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{long saved=saveHabit(id,cue,goal,minimum,kind,target,unit);ContentValues v=new ContentValues();v.put("full_goal",kind.equals("check")?full:"");v.put("extra_goal",kind.equals("check")?extra:"");v.put("description",description);db.update("habits",v,"id=?",new String[]{""+saved});db.setTransactionSuccessful();return saved;}finally{db.endTransaction();}
     }
@@ -130,9 +130,9 @@ public final class Store extends SQLiteOpenHelper {
     }
     public long saveHabit(long id,String cue,String goal,String minimum,String kind,double target,String unit) {
         unit=Inputs.clean(unit);
-        if(!Arrays.asList("check","time","count").contains(kind)||!Double.isFinite(target)||target<0||target>1000000||unit.length()>8||kind.equals("count")&&unit.trim().isEmpty())throw new IllegalArgumentException("目標の数値を確認してください");
+        if(!Arrays.asList("check","time","count").contains(kind)||!Double.isFinite(target)||target<0||target>1000000||unit.length()>8||kind.equals("count")&&unit.trim().isEmpty())throw new IllegalArgumentException(S.s(R.string.store_003));
         Metric old=metric(id);
-        if(id>0&&hasAmounts(id)&&(!old.kind().equals(kind)||!old.unit().equals(unit)))throw new IllegalArgumentException("数値記録があるため、記録方法と単位は変更できません。新しい習慣として登録してください。");
+        if(id>0&&hasAmounts(id)&&(!old.kind().equals(kind)||!old.unit().equals(unit)))throw new IllegalArgumentException(S.s(R.string.store_004));
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {long saved=save(id,cue,goal,minimum,21,0,true);ContentValues v=new ContentValues();v.put("metric",kind);if(id==0)v.put("full_goal",kind.equals("check")?Inputs.clean(goal):"");v.put("target",target);v.put("unit",unit);db.update("habits",v,"id=?",new String[]{""+saved});db.setTransactionSuccessful();return saved;}finally{db.endTransaction();}
     }
@@ -192,12 +192,12 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     public void details(long id,LocalDate day,Double amount,String note) {
-        if(!day.equals(LocalDate.now())||level(id,day)==0||note.length()>1000||amount!=null&&(!Double.isFinite(amount)||amount<0||amount>1000000))throw new IllegalArgumentException("数値とメモを確認してください");
+        if(!day.equals(LocalDate.now())||level(id,day)==0||note.length()>1000||amount!=null&&(!Double.isFinite(amount)||amount<0||amount>1000000))throw new IllegalArgumentException(S.s(R.string.store_005));
         ContentValues v=new ContentValues();if(amount==null)v.putNull("amount");else v.put("amount",amount);v.put("unit",metric(id).unit());v.put("note",note.trim());
         getWritableDatabase().update("records",v,"habit_id=? AND day=?",new String[]{""+id,day.toString()});
     }
     public long newSession(long id) {
-        if(habit(id)==null)throw new IllegalArgumentException("習慣が見つかりません");
+        if(habit(id)==null)throw new IllegalArgumentException(S.s(R.string.store_006));
         ContentValues v=new ContentValues();v.put("habit_id",id);v.put("day",LocalDate.now().toString());v.put("seconds",0);return getWritableDatabase().insertOrThrow("sessions",null,v);
     }
     public boolean finishSession(long session,int seconds,boolean completed) {
@@ -210,7 +210,7 @@ public final class Store extends SQLiteOpenHelper {
      * Session completion and achievement update share one transaction.
      */
     public boolean completeTimedSession(long session,int seconds) {
-        if(seconds<=0||seconds>180*60)throw new IllegalArgumentException("タイマーの時間が不正です");
+        if(seconds<=0||seconds>180*60)throw new IllegalArgumentException(S.s(R.string.store_007));
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             long habitId;LocalDate day;
@@ -220,10 +220,10 @@ public final class Store extends SQLiteOpenHelper {
             }
             Habit habit=habit(habitId);Metric metric=metric(habitId);
             if(habit==null||!"time".equals(metric.kind())||day.isBefore(habit.created())||day.isAfter(LocalDate.now()))
-                throw new IllegalArgumentException("タイマーの記録先を確認してください");
+                throw new IllegalArgumentException(S.s(R.string.store_008));
             Entry before=entry(habitId,day);
             double total=(before.amount()==null?0:before.amount())+seconds/60.0;
-            if(!Double.isFinite(total)||total>1000000)throw new IllegalArgumentException("タイマーの合計時間が不正です");
+            if(!Double.isFinite(total)||total>1000000)throw new IllegalArgumentException(S.s(R.string.store_009));
             int level=Rules.merge(before.level(),Rules.amountLevel(total,metric.target()));
             ContentValues record=new ContentValues();record.put("level",level);record.put("amount",total);record.put("unit",metric.unit());
             if(before.level()>0)db.update("records",record,"habit_id=? AND day=?",new String[]{""+habitId,day.toString()});
@@ -233,7 +233,7 @@ public final class Store extends SQLiteOpenHelper {
             db.delete("tickets","habit_id=? AND day=?",new String[]{""+habitId,day.toString()});
             ContentValues completed=new ContentValues();completed.put("seconds",seconds);completed.put("completed",1);
             if(db.update("sessions",completed,"id=? AND completed=0",new String[]{""+session})!=1)
-                throw new IllegalStateException("タイマーの保存が競合しました");
+                throw new IllegalStateException(S.s(R.string.store_010));
             db.setTransactionSuccessful();return true;
         }finally{db.endTransaction();}
     }
@@ -247,7 +247,7 @@ public final class Store extends SQLiteOpenHelper {
                 LocalDate begin=h.created().isAfter(enabled)?h.created():enabled;
                 Map<LocalDate,Integer> records=records(h.id(),begin.minusDays(1),today.minusDays(1));
                 for(LocalDate d:Rules.penaltyDays(begin,today,records)) {
-                    ContentValues v=new ContentValues();v.put("habit_id",h.id());v.put("goal",h.goal());v.put("week",Rules.week(d).toString());v.put("day",d.toString());v.put("reason","2日連続の未達 または 週2日の未達");v.put("yen",yen);db.insertWithOnConflict("pledges",null,v,SQLiteDatabase.CONFLICT_IGNORE);
+                    ContentValues v=new ContentValues();v.put("habit_id",h.id());v.put("goal",h.goal());v.put("week",Rules.week(d).toString());v.put("day",d.toString());v.put("reason",S.s(R.string.store_011));v.put("yen",yen);db.insertWithOnConflict("pledges",null,v,SQLiteDatabase.CONFLICT_IGNORE);
                 }
             }db.setTransactionSuccessful();
         }finally{db.endTransaction();}
@@ -274,10 +274,10 @@ public final class Store extends SQLiteOpenHelper {
     public Habit habit(long id) { for(Habit h:habits()) if(h.id()==id) return h; return null; }
     public long save(long id,String cue,String goal,String minimum,int hour,int minute,boolean reminder) {
         cue=Inputs.clean(cue); goal=Inputs.clean(goal); minimum=Inputs.clean(minimum);
-        if(goal.isEmpty()||cue.length()>120||goal.length()>120||minimum.length()>120||hour<0||hour>23||minute<0||minute>59) throw new IllegalArgumentException("入力内容を確認してください");
+        if(goal.isEmpty()||cue.length()>120||goal.length()>120||minimum.length()>120||hour<0||hour>23||minute<0||minute>59) throw new IllegalArgumentException(S.s(R.string.store_012));
         ContentValues v=new ContentValues(); v.put("cue",cue);v.put("goal",goal);v.put("minimum",minimum);v.put("hour",hour);v.put("minute",minute);v.put("reminder",reminder?1:0);
-        if(id==0) { v.put("created",LocalDate.now().toString()); SQLiteDatabase db=getWritableDatabase();db.beginTransaction();try{if(android.database.DatabaseUtils.longForQuery(db,"SELECT count(*) FROM habits",null)>=Rules.MAX_HABITS)throw new IllegalArgumentException("目標は10個まで登録できます。登録済みの目標を見直してください。");long saved=db.insertOrThrow("habits",null,v);ContentValues state=new ContentValues();state.put("habit_id",saved);state.put("next_day",LocalDate.now().toString());db.insertOrThrow("ticket_state",null,state);db.setTransactionSuccessful();return saved;}finally{db.endTransaction();} }
-        if(getWritableDatabase().update("habits",v,"id=?",new String[]{""+id})!=1) throw new IllegalArgumentException("習慣が見つかりません");
+        if(id==0) { v.put("created",LocalDate.now().toString()); SQLiteDatabase db=getWritableDatabase();db.beginTransaction();try{if(android.database.DatabaseUtils.longForQuery(db,"SELECT count(*) FROM habits",null)>=Rules.MAX_HABITS)throw new IllegalArgumentException(S.s(R.string.store_013));long saved=db.insertOrThrow("habits",null,v);ContentValues state=new ContentValues();state.put("habit_id",saved);state.put("next_day",LocalDate.now().toString());db.insertOrThrow("ticket_state",null,state);db.setTransactionSuccessful();return saved;}finally{db.endTransaction();} }
+        if(getWritableDatabase().update("habits",v,"id=?",new String[]{""+id})!=1) throw new IllegalArgumentException(S.s(R.string.store_006));
         return id;
     }
     public void delete(long id) { getWritableDatabase().delete("habits","id=?",new String[]{""+id}); }
@@ -292,29 +292,29 @@ public final class Store extends SQLiteOpenHelper {
     public boolean recovery(Habit h,LocalDate date) { return !ticket(h.id(),date.minusDays(1))&&Rules.recovery(h.created(),date,level(h.id(),date.minusDays(1))); }
     /** Manual achievement selection belongs only to check habits. Old numeric widget actions are rejected. */
     public Result record(long id,LocalDate day,int requested,boolean correction){
-        if(requested!=0&&!metric(id).kind().equals("check"))throw new IllegalArgumentException("この習慣は時間・数量を入力して記録してください");
+        if(requested!=0&&!metric(id).kind().equals("check"))throw new IllegalArgumentException(S.s(R.string.store_014));
         return recordLevel(id,day,requested,correction);
     }
     /** Set today's total, or append an idempotently completed timer. Zero removes the achievement. */
     public Result recordAmount(long id,LocalDate day,double amount,String note,boolean append){
-        if(!day.equals(LocalDate.now())||!Double.isFinite(amount)||amount<0||amount>1000000)throw new IllegalArgumentException("今日の数値を確認してください");
+        if(!day.equals(LocalDate.now())||!Double.isFinite(amount)||amount<0||amount>1000000)throw new IllegalArgumentException(S.s(R.string.store_015));
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{
             Habit habit=habit(id);Metric metric=metric(id);
-            if(habit==null||metric.kind().equals("check"))throw new IllegalArgumentException("数値を記録する習慣を選んでください");
+            if(habit==null||metric.kind().equals("check"))throw new IllegalArgumentException(S.s(R.string.store_016));
             Entry before=entry(id,day);double total=append?(before.amount()==null?0:before.amount())+amount:amount;
             int level=Rules.amountLevel(total,metric.target());String savedNote=note==null?before.note():note.trim();
-            if(savedNote.length()>1000)throw new IllegalArgumentException("メモは1000文字以内で入力してください");
+            if(savedNote.length()>1000)throw new IllegalArgumentException(S.s(R.string.store_017));
             Result result=recordLevel(id,day,level,!append||level==0);
             if(level>0)details(id,day,total,savedNote);
             db.setTransactionSuccessful();return result;
         }finally{db.endTransaction();}
     }
     private Result recordLevel(long id,LocalDate day,int requested,boolean correction) {
-        if(!day.equals(LocalDate.now())) throw new IllegalArgumentException("今日の記録だけ変更できます");
+        if(!day.equals(LocalDate.now())) throw new IllegalArgumentException(S.s(R.string.store_018));
         evaluateTickets(LocalDate.now());SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
-            Habit h=habit(id);if(h==null||day.isBefore(h.created())) throw new IllegalArgumentException("習慣が見つかりません");
+            Habit h=habit(id);if(h==null||day.isBefore(h.created())) throw new IllegalArgumentException(S.s(R.string.store_006));
             int before=level(id,day);
             int after=correction ? requested : Rules.merge(before,requested);
             if(after<0||after>3) throw new IllegalArgumentException("Invalid achievement");

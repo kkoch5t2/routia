@@ -6,6 +6,12 @@ import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
 public final class Ui {
+    /** Display text for a stored unit: the default time/count units are localized (with a leading space in English); other units are user text. */
+    static String unit(String stored){return "分".equals(stored)?S.s(R.string.unit_minute):"回".equals(stored)?S.s(R.string.unit_times):stored==null?"":stored;}
+    /** Text for a unit input field: the default count unit appears in the current language and is normalized again on save. */
+    static String unitInput(String stored){return "回".equals(stored)?S.s(R.string.main_activity_116):stored;}
+    /** True when a confirmation button label names a destructive action (words come from the string resources). */
+    static boolean dangerous(String action){for(String word:S.s(R.string.ui_danger_words).split("\\|"))if(!word.isEmpty()&&action.contains(word))return true;return false;}
     static final int BG=0xffFFF0D0,INK=0xff203C32,GREEN=0xff28664F,MUTED=0xff60766A,PALE=0xffE0EBDD,RED=0xffA63F36;
     static boolean night(Context c){return AppColors.night(c);}
     static int ink(Context c,int color){if(!night(c))return color;if(color==INK)return AppColors.black(c)?0xffF5F5F5:0xffE8F2EB;if(color==GREEN)return 0xff9DD8B5;if(color==MUTED)return AppColors.black(c)?0xffC4C4C4:0xffACBFB2;if(color==RED)return 0xffFFB4AA;return color;}
@@ -25,7 +31,7 @@ public final class Ui {
     }
     static TextView button(Context c,String s,boolean primary,Runnable action){return control(c,s,primary?1:0,action);}
     static TextView back(Context c,Runnable action){
-        TextView back=button(c,"戻る",false,action);back.setTextSize(13);back.setSingleLine(true);back.setIncludeFontPadding(false);
+        TextView back=button(c,S.s(R.string.ui_001),false,action);back.setTextSize(13);back.setSingleLine(true);back.setIncludeFontPadding(false);
         back.setLineSpacing(0,1);back.setGravity(Gravity.CENTER);back.setMinHeight(dp(c,48));back.setPadding(dp(c,10),0,dp(c,10),0);
         Drawable icon=new Drawable(){
             final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -39,7 +45,7 @@ public final class Ui {
             public int getOpacity(){return PixelFormat.TRANSLUCENT;}
         };
         icon.setBounds(0,0,dp(c,20),dp(c,20));back.setCompoundDrawables(icon,null,null,null);
-        back.setCompoundDrawablePadding(dp(c,5));back.setContentDescription("戻る");return back;
+        back.setCompoundDrawablePadding(dp(c,5));back.setContentDescription(S.s(R.string.ui_002));return back;
     }
     static void insetChoiceIndicator(RadioButton choice,int inset){
         Drawable current=choice.getButtonDrawable();
@@ -55,7 +61,7 @@ public final class Ui {
     static void highlightGrades(RadioGroup group){
         for(int k=0;k<group.getChildCount();k++){RadioButton button=(RadioButton)group.getChildAt(k);int level=(Integer)button.getTag(),ink=AchievementColors.foreground(level);button.setTextColor(ink);button.setButtonTintList(android.content.res.ColorStateList.valueOf(ink));GradientDrawable background=fixedBg(group.getContext(),AchievementColors.background(level),14);button.setBackground(background);button.setTypeface(null,button.isChecked()?Typeface.BOLD:Typeface.NORMAL);}
     }
-    static RadioButton choice(Context c,String title,String detail){RadioButton r=new RadioButton(c);r.setId(View.generateViewId());r.setText(detail.isEmpty()?title:c.getString(R.string.choice_detail,title,detail));r.setTextSize(16);r.setTextColor(ink(c,INK));r.setMinHeight(dp(c,70));r.setPadding(dp(c,12),dp(c,12),dp(c,12),dp(c,12));r.setButtonTintList(android.content.res.ColorStateList.valueOf(ink(c,GREEN)));RadioGroup.LayoutParams lp=new RadioGroup.LayoutParams(-1,-2);lp.bottomMargin=dp(c,10);r.setLayoutParams(lp);return r;}
+    static RadioButton choice(Context c,String title,String detail){RadioButton r=new RadioButton(c);r.setId(View.generateViewId());r.setText(detail.isEmpty()?title:S.f(R.string.choice_detail,title,detail));r.setTextSize(16);r.setTextColor(ink(c,INK));r.setMinHeight(dp(c,70));r.setPadding(dp(c,12),dp(c,12),dp(c,12),dp(c,12));r.setButtonTintList(android.content.res.ColorStateList.valueOf(ink(c,GREEN)));RadioGroup.LayoutParams lp=new RadioGroup.LayoutParams(-1,-2);lp.bottomMargin=dp(c,10);r.setLayoutParams(lp);return r;}
     static void highlight(RadioGroup group){for(int i=0;i<group.getChildCount();i++){RadioButton r=(RadioButton)group.getChildAt(i);GradientDrawable background=bg(r.getContext(),r.isChecked()?PALE:BG,14);if(r.isChecked())background.setStroke(dp(r.getContext(),2),GREEN);r.setBackground(background);r.setTypeface(null,r.isChecked()?Typeface.BOLD:Typeface.NORMAL);}}
     static class FormDialog extends Dialog {
         TextView notice;ScrollView formScroll;String problem;View problemField;
@@ -64,8 +70,8 @@ public final class Ui {
         void bind(LinearLayout form,ScrollView scroll,TextView feedback){formScroll=scroll;notice=feedback;notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);notice.setOnClickListener(v->{for(RequiredField field:requiredFields)if(field.active.getAsBoolean()&&Inputs.clean(field.view.getText().toString()).isEmpty()){reveal(field.view);break;}});watch(form);}
         void watch(View view){if(view instanceof EditText){EditText input=(EditText)view;input.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){input.setError(null);if(problemField==input){problem=null;problemField=null;}refreshNotice();}public void afterTextChanged(android.text.Editable e){}});}if(view instanceof CheckBox)((CheckBox)view).setOnCheckedChangeListener((v,on)->{if(problemField==v){problem=null;problemField=null;refreshNotice();}});if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int index=0;index<group.getChildCount();index++)watch(group.getChildAt(index));}}
         void require(EditText view,String label,java.util.function.BooleanSupplier active){requiredFields.add(new RequiredField(view,label,active));refreshNotice();}
-        void refreshNotice(){if(notice==null)return;if(problem!=null){notice.setText(activity.getString(R.string.form_error,problem));notice.setTextColor(ink(activity,RED));notice.setVisibility(View.VISIBLE);return;}java.util.List<String> missing=new java.util.ArrayList<>();for(RequiredField field:requiredFields)if(field.active.getAsBoolean()&&Inputs.clean(field.view.getText().toString()).isEmpty())missing.add(field.label);if(requiredFields.isEmpty()){notice.setVisibility(View.GONE);return;}notice.setVisibility(View.VISIBLE);notice.setTextColor(ink(activity,missing.isEmpty()?GREEN:RED));notice.setText(missing.isEmpty()?activity.getString(R.string.form_ready):activity.getString(R.string.form_missing,String.join("・",missing)));}
-        void showProblem(View view,String message){problem=message;problemField=view;refreshNotice();if(view instanceof EditText)((EditText)view).setError(message);if(notice!=null)notice.announceForAccessibility(activity.getString(R.string.form_error,message));if(view!=null)reveal(view);}
+        void refreshNotice(){if(notice==null)return;if(problem!=null){notice.setText(S.f(R.string.form_error,problem));notice.setTextColor(ink(activity,RED));notice.setVisibility(View.VISIBLE);return;}java.util.List<String> missing=new java.util.ArrayList<>();for(RequiredField field:requiredFields)if(field.active.getAsBoolean()&&Inputs.clean(field.view.getText().toString()).isEmpty())missing.add(field.label);if(requiredFields.isEmpty()){notice.setVisibility(View.GONE);return;}notice.setVisibility(View.VISIBLE);notice.setTextColor(ink(activity,missing.isEmpty()?GREEN:RED));notice.setText(missing.isEmpty()?S.s(R.string.form_ready):S.f(R.string.form_missing,String.join(S.s(R.string.ui_003),missing)));}
+        void showProblem(View view,String message){problem=message;problemField=view;refreshNotice();if(view instanceof EditText)((EditText)view).setError(message);if(notice!=null)notice.announceForAccessibility(S.f(R.string.form_error,message));if(view!=null)reveal(view);}
         void reveal(View view){view.requestFocus();if(view instanceof EditText)((android.view.inputmethod.InputMethodManager)activity.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(view,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);view.postDelayed(()->view.requestRectangleOnScreen(new Rect(0,0,view.getWidth(),view.getHeight()),false),180);}
         final Activity activity;int desiredHeight,currentHeight=-1;boolean keyboard;
         final ViewTreeObserver.OnGlobalLayoutListener layout=this::fitVisibleArea;
@@ -80,7 +86,7 @@ public final class Ui {
         @Override protected void onStop(){getWindow().getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(layout);activity.getWindow().getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(layout);currentHeight=-1;super.onStop();}
     }
     static Dialog sheet(Activity a,String eyebrow,String title,String body,String action,Runnable run){
-        Dialog d=new Dialog(a);LinearLayout box=col(a);box.setPadding(dp(a,24),dp(a,24),dp(a,24),dp(a,24));box.setBackground(bg(a,Color.WHITE,24));if(!action.contains("削除")&&!action.contains("取り消")){box.addView(Mascot.guideHeader(a,Mascot.forExplanation(eyebrow+" "+title+" "+body)));gap(box,10);}if(!eyebrow.isEmpty()){box.addView(text(a,eyebrow,11,GREEN,true));gap(box,12);}box.addView(text(a,title,24,INK,true));gap(box,14);box.addView(text(a,body,15,MUTED,false));gap(box,24);box.addView(control(a,action,action.contains("削除")||action.contains("取り消")?2:1,()->{d.dismiss();if(run!=null)run.run();}));gap(box,12);box.addView(outline(a,"閉じる",d::dismiss));ScrollView scroll=new ScrollView(a);scroll.addView(box);d.setContentView(scroll);d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);return d;
+        Dialog d=new Dialog(a);LinearLayout box=col(a);box.setPadding(dp(a,24),dp(a,24),dp(a,24),dp(a,24));box.setBackground(bg(a,Color.WHITE,24));if(!dangerous(action)){box.addView(Mascot.guideHeader(a,Mascot.forExplanation(eyebrow+" "+title+" "+body)));gap(box,10);}if(!eyebrow.isEmpty()){box.addView(text(a,eyebrow,11,GREEN,true));gap(box,12);}box.addView(text(a,title,24,INK,true));gap(box,14);box.addView(text(a,body,15,MUTED,false));gap(box,24);box.addView(control(a,action,dangerous(action)?2:1,()->{d.dismiss();if(run!=null)run.run();}));gap(box,12);box.addView(outline(a,S.s(R.string.ui_007),d::dismiss));ScrollView scroll=new ScrollView(a);scroll.addView(box);d.setContentView(scroll);d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);return d;
     }
     static void show(Dialog d,Activity a){d.show();int width=Math.min(a.getResources().getDisplayMetrics().widthPixels-dp(a,32),dp(a,560));int height=d instanceof FormDialog?((FormDialog)d).desiredHeight:-2;d.getWindow().setLayout(width,height);d.getWindow().setDimAmount(.32f);}
     static void restoreScroll(ScrollView scroll,int y){

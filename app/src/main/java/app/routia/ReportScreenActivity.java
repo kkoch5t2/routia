@@ -6,6 +6,7 @@ import android.view.*;
 import android.widget.*;
 /** Shared full-screen chrome for the review and its configuration. */
 abstract class ReportScreenActivity extends Activity {
+    @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     final Activity activity=this;
     int dp(float value){return Ui.dp(this,value);}
     @Override public void onCreate(Bundle state){AppColors.applyTheme(this);super.onCreate(state);}
@@ -22,11 +23,11 @@ abstract class ReportScreenActivity extends Activity {
     }
     LinearLayout screenHeader(String subtitle){
         LinearLayout head=Ui.col(this);head.setPadding(dp(20),dp(16),dp(20),dp(12));
-        head.addView(Ui.text(this,"継続レビュー",22,Ui.INK,true));Ui.gap(head,8);
+        head.addView(Ui.text(this,S.s(R.string.report_screen_activity_001),22,Ui.INK,true));Ui.gap(head,8);
         head.addView(Ui.text(this,subtitle,18,Ui.INK,true));return head;
     }
     LinearLayout screenFooter(){LinearLayout foot=Ui.col(this);foot.setPadding(dp(20),dp(8),dp(20),dp(16));return foot;}
-    void addBack(LinearLayout footer){footer.addView(Ui.button(this,"戻る",false,this::finish));}
+    void addBack(LinearLayout footer){footer.addView(Ui.button(this,S.s(R.string.report_screen_activity_002),false,this::finish));}
     LinearLayout screenCard(LinearLayout parent,String title){
         LinearLayout card=Ui.col(this);card.setPadding(dp(16),dp(16),dp(16),dp(16));card.setBackground(Ui.bg(this,Color.WHITE,20));
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(12);parent.addView(card,params);

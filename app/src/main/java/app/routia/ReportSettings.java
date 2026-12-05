@@ -26,20 +26,20 @@ final class ReportSettings {
         return generator.generateKey();
     }
     static synchronized void saveKey(Context c,String value)throws Exception{
-        value=value.trim();if(value.length()<16||value.length()>512||value.contains("\n")||value.contains("\r"))throw new IllegalArgumentException("APIキーを確認してください");
+        value=value.trim();if(value.length()<16||value.length()>512||value.contains("\n")||value.contains("\r"))throw new IllegalArgumentException(S.s(R.string.report_settings_001));
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());
         String iv=Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP),encrypted=Base64.encodeToString(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
         if(!prefs(c).edit().putString("key_iv",iv).putString("key_cipher",encrypted)
-            .putString("key_revision",java.util.UUID.randomUUID().toString()).commit())throw new IllegalStateException("キーを保存できませんでした");
+            .putString("key_revision",java.util.UUID.randomUUID().toString()).commit())throw new IllegalStateException(S.s(R.string.report_settings_002));
         cancelCredentialWork(c);
     }
     static synchronized void deleteKey(Context c){
         if(!prefs(c).edit().remove("key_cipher").remove("key_iv")
-            .putString("key_revision",java.util.UUID.randomUUID().toString()).commit())throw new IllegalStateException("キーを削除できませんでした");
+            .putString("key_revision",java.util.UUID.randomUUID().toString()).commit())throw new IllegalStateException(S.s(R.string.report_settings_003));
         try{cancelCredentialWork(c);}finally{ReportJob.schedule(c);}
     }
     private static void cancelCredentialWork(Context c){
-        try(ReportStore db=new ReportStore(c)){db.cancelAllUnsent("接続キーが変更・削除されたため、送信前に停止しました。もう一度料金を確認してください。");}
+        try(ReportStore db=new ReportStore(c)){db.cancelAllUnsent(S.s(R.string.report_settings_004));}
     }
     static synchronized Credential credential(Context c)throws Exception{
         return new Credential(readKey(c),prefs(c).getString("key_revision",""));
@@ -71,7 +71,7 @@ final class ReportSettings {
         SharedPreferences.Editor e=prefs(c).edit().putBoolean("feature_enabled",on);
         if(on&&!wasOn)for(Store.Habit h:Store.get(c).habits())if(habitEnabled(c,h.id()))
             e.putString("habit_from_"+h.id(),java.time.LocalDate.now().plusDays(1).toString());
-        if(!e.commit())throw new IllegalStateException("設定を保存できませんでした");
+        if(!e.commit())throw new IllegalStateException(S.s(R.string.report_settings_005));
         try{if(!on)try(ReportStore db=new ReportStore(c)){db.cancelAllUnsent();}}
         finally{ReportJob.schedule(c);}
     }
@@ -93,7 +93,7 @@ final class ReportSettings {
             if(t.getValue()&&!habitEnabled(c,t.getKey()))e.putString("habit_from_"+t.getKey(),java.time.LocalDate.now().plusDays(1).toString());
             e.putBoolean("habit_enabled_"+t.getKey(),t.getValue());
         }
-        if(!e.commit())throw new IllegalStateException("設定を保存できませんでした");
+        if(!e.commit())throw new IllegalStateException(S.s(R.string.report_settings_005));
         try(ReportStore db=new ReportStore(c)){if(!featureEnabled(c))db.cancelAllUnsent();else for(java.util.Map.Entry<Long,Boolean> t:targets.entrySet())if(!t.getValue())db.cancelUnsent(t.getKey());}
         Feedback.prefs(c).edit().putBoolean("pledgeEnabled",false).apply();ReportJob.schedule(c);
     }

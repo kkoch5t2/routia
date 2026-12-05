@@ -14,7 +14,7 @@ public final class ReportFacts {
     public final List<Run> runs;
 
     public ReportFacts(LocalDate created, LocalDate today, Set<LocalDate> achievements, Set<LocalDate> ticketDays) {
-        if (created == null || today == null || created.isAfter(today)) throw new IllegalArgumentException("日付を確認してください");
+        if (created == null || today == null || created.isAfter(today)) throw new IllegalArgumentException(Msg.t("report_facts_001","日付を確認してください"));
         this.created=created; this.today=today; closedEnd=today.minusDays(1);
         recentStart=created.isAfter(today.minusDays(28))?created:today.minusDays(28);
         TreeSet<LocalDate> actual=new TreeSet<>(), coveredTickets=new TreeSet<>();

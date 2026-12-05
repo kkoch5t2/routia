@@ -16,8 +16,8 @@ final class PaidReviewTab extends FrameLayout {
     PaidReviewTab(Context context,boolean selected,Runnable action){
         super(context);density=context.getResources().getDisplayMetrics().density;
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        TextView title=Ui.button(context,"継続\nレビュー",selected,action);
-        title.setTag("nav_review");title.setContentDescription("継続レビュー（有料）");
+        TextView title=Ui.button(context,S.s(R.string.paid_review_tab_001),selected,action);
+        title.setTag("nav_review");title.setContentDescription(S.s(R.string.paid_review_tab_002));
         title.setTextSize(13);title.setLineSpacing(0,1);title.setMinHeight(Ui.dp(context,66));
         title.setGravity(Gravity.CENTER);title.setIncludeFontPadding(false);
         title.setPadding(Ui.dp(context,6),Ui.dp(context,6),Ui.dp(context,6),Ui.dp(context,6));
@@ -37,7 +37,7 @@ final class PaidReviewTab extends FrameLayout {
         float scale=Math.min(getResources().getConfiguration().fontScale,1.3f);
         paint.setTextSize(9*density*scale);
         Paint.FontMetrics metrics=paint.getFontMetrics();
-        canvas.drawText("有料",0,-(metrics.ascent+metrics.descent)/2,paint);
+        canvas.drawText(S.s(R.string.paid_review_tab_003),0,-(metrics.ascent+metrics.descent)/2,paint);
         canvas.restoreToCount(save);
     }
 }

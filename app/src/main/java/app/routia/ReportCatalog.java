@@ -12,7 +12,7 @@ public final class ReportCatalog {
         return entry.completedAt()>0?Instant.ofEpochMilli(entry.completedAt()).atZone(zone).toLocalDate().toString():UNKNOWN;
     }
     public static String generated(long time,ZoneId zone){
-        return time>0?Instant.ofEpochMilli(time).atZone(zone).format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm",Locale.JAPAN)):"生成日不明（旧レポート）";
+        return time>0?Instant.ofEpochMilli(time).atZone(zone).format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm",Locale.JAPAN)):Msg.t("report_catalog_001","生成日不明（旧レポート）");
     }
     public static List<String> dates(List<Entry> entries,long habit,ZoneId zone){
         Set<String> dates=new TreeSet<>(Comparator.reverseOrder());boolean unknown=false;

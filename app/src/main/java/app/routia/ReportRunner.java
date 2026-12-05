@@ -46,13 +46,13 @@ final class ReportRunner {
     }
     private static long enqueueLocked(Context context,Store.Habit habit,ReportBudget.Options approved)throws JSONException{
         if(!ReportSettings.active(context,habit.id())||!approved.equals(ReportSettings.options(context)))
-            throw new IllegalArgumentException("設定が変わりました。もう一度確認してください");
+            throw new IllegalArgumentException(S.s(R.string.report_runner_001));
         try(ReportStore db=new ReportStore(context)){
             ReportBudget.requireMonthlyRoom(approved.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()));
             android.database.sqlite.SQLiteDatabase sql=db.getWritableDatabase();sql.beginTransaction();
             try{
                 long id=db.enqueue(habit.id(),Rules.week(LocalDate.now()).toString(),habit.goal(),ReportData.snapshot(Store.get(context),habit,LocalDate.now(),db).toString());
-                if(!db.confirmManual(id,approved))throw new IllegalArgumentException("今週分は作成済み、実行中、または送信結果が不明です");
+                if(!db.confirmManual(id,approved))throw new IllegalArgumentException(S.s(R.string.report_runner_002));
                 sql.setTransactionSuccessful();return id;
             }finally{sql.endTransaction();}
         }
@@ -76,13 +76,13 @@ final class ReportRunner {
         try{
             ReportBudget.Options options;ReportSettings.Credential credential;
             synchronized(ReportSettings.class){
-                if(!ReportSettings.active(c,item.habit()))throw new IllegalArgumentException("この目標の継続レビューがオフ、または未接続です");
+                if(!ReportSettings.active(c,item.habit()))throw new IllegalArgumentException(S.s(R.string.report_runner_003));
                 options=ReportSettings.options(c);
                 if(item.manual()&&(!item.model().equals(options.model())||item.budget()!=options.limitYen()||!item.detail().equals(options.detail().id)))
-                    throw new IllegalArgumentException("確認後にモデル・上限・詳しさが変わったため停止しました。もう一度料金を確認してください");
+                    throw new IllegalArgumentException(S.s(R.string.report_runner_004));
                 ReportBudget.requireMonthlyRoom(options.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()));
-                if(!db.recordOptions(item.id(),options))throw new IOException("レポートが取り消されました");
-                credential=ReportSettings.credential(c);if(credential.value.isEmpty())throw new IOException("APIキーが未設定です");
+                if(!db.recordOptions(item.id(),options))throw new IOException(S.s(R.string.report_runner_005));
+                credential=ReportSettings.credential(c);if(credential.value.isEmpty())throw new IOException(S.s(R.string.report_runner_006));
             }
             JSONObject request=ReportData.request(new JSONObject(item.snapshot()),options);
             JSONObject count=transport.post("responses/input_tokens",credential.value,request);
@@ -91,32 +91,32 @@ final class ReportRunner {
             request.put("max_output_tokens",budget.maxOutput()).put("store",false).put("service_tier","default")
                 .put("reasoning",new JSONObject().put("effort","medium").put("mode","standard"));
             synchronized(ReportSettings.class){
-                if(!ReportSettings.active(c,item.habit())||!options.equals(ReportSettings.options(c))||!ReportSettings.currentCredential(c,credential))throw new IllegalArgumentException("設定が変わったため、有料生成前に停止しました");
+                if(!ReportSettings.active(c,item.habit())||!options.equals(ReportSettings.options(c))||!ReportSettings.currentCredential(c,credential))throw new IllegalArgumentException(S.s(R.string.report_runner_007));
                 // The monthly cap is checked against the full reservation in the same lock as the send transition.
                 ReportBudget.checkMonthly(options.monthlyYen(),db.monthUsed(LocalDate.now(),ZoneId.systemDefault()),budget.reservedYen());
-                if(!db.sending(item.id(),budget.reservedYen().doubleValue()))throw new IOException("レポートが取り消されました");
+                if(!db.sending(item.id(),budget.reservedYen().doubleValue()))throw new IOException(S.s(R.string.report_runner_005));
             }
             // After this point the provider may charge, even if the connection drops. Never retry automatically.
             submitted=true;
             JSONObject response=transport.post("responses",credential.value,request);
             JSONObject usage=response.getJSONObject("usage");
             int usedInput=usage.getInt("input_tokens"),usedOutput=usage.getInt("output_tokens");
-            if(usedInput<0||usedOutput<0||usedInput>input||usedOutput>budget.maxOutput())throw new IOException("利用量を確認できませんでした");
+            if(usedInput<0||usedOutput<0||usedInput>input||usedOutput>budget.maxOutput())throw new IOException(S.s(R.string.report_runner_008));
             JSONObject details=usage.optJSONObject("input_tokens_details");
             int writes=details==null?0:details.optInt("cache_write_tokens",0);
             estimate=ReportBudget.estimate(options.model(),usedInput,usedOutput,writes).doubleValue();
             if(estimate>budget.reservedYen().doubleValue()||!ReportBudget.sameModel(options.model(),response.optString("model"))||!"default".equals(response.optString("service_tier","default")))
-                throw new IOException("料金またはモデルの確認が必要です");
-            if(!"completed".equals(response.optString("status")))throw new IOException("生成が完了しませんでした");
+                throw new IOException(S.s(R.string.report_runner_009));
+            if(!"completed".equals(response.optString("status")))throw new IOException(S.s(R.string.report_runner_010));
             JSONObject result=new JSONObject(ReportData.text(response));complete(c,db,item.id(),result,estimate);
         }catch(Exception failure){
             if(submitted&&failure instanceof ReportApiError rejected&&rejected.rejectedBeforeGeneration()){
                 // The provider answered with a status that rejects the request before generation, so no fee was charged.
                 // Release the reservation so the person may approve a new manual attempt; never resend automatically.
-                db.releaseRejected(item.id(),"APIがリクエストを受け付けませんでした（"+rejected.status+"）。生成は行われず、料金は発生していません。キー・利用上限・設定を確認してから、料金を確認して作り直せます。");
+                db.releaseRejected(item.id(),S.f(R.string.report_runner_rejected,rejected.status));
                 return;
             }
-            String message=submitted?(failure instanceof JSONException?"生成は行われましたが、結果の形式が条件に合わず保存できませんでした。費用が発生している可能性があるため、自動再送はしません。":"生成結果を確認できなかったため停止しました。費用が発生している可能性があるため、自動再送はしません。"):"接続・キー・料金情報を確認してください。有料生成は開始していません。";
+            String message=submitted?(failure instanceof JSONException?S.s(R.string.report_runner_011):S.s(R.string.report_runner_012)):S.s(R.string.report_runner_013);
             if(!submitted&&failure instanceof IllegalArgumentException)message=failure.getMessage();
             if(submitted)db.finish(item.id(),"stopped","",message,estimate);
             else db.stopCounting(item.id(),message);
@@ -125,7 +125,7 @@ final class ReportRunner {
     static void complete(Context c,ReportStore db,long id,JSONObject result,double estimate)throws JSONException{
         ReportStore.Item before=db.item(id);if(before==null)return;
         // The response is already paid for, so text lengths may exceed the targets a little; the structure stays strict.
-        ReportData.validate(result,before.detail().isEmpty()?ReportDetail.STANDARD:ReportDetail.fromId(before.detail()),ReportData.PAID_LENGTH_TOLERANCE);
+        ReportData.validate(result,before.detail().isEmpty()?ReportDetail.STANDARD:ReportDetail.fromId(before.detail()),ReportData.PAID_LENGTH_TOLERANCE,ReportData.english(new JSONObject(before.snapshot())));
         db.finish(id,"complete",result.toString(),"",estimate);
         ReportNotices.deliver(c,db,db.item(id));
         try{c.sendBroadcast(new Intent("app.routia.CHANGED").setPackage(c.getPackageName()),c.getPackageName()+".INTERNAL");}
