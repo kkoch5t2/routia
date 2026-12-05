@@ -54,7 +54,7 @@ public class MvpInstrumentation extends UiSmokeInstrumentation {
             if(!Build.HARDWARE.contains("ranchu")&&!Build.HARDWARE.contains("goldfish"))throw new AssertionError("Emulator only");
             if(!getTargetContext().getPackageName().endsWith(".reportqa"))throw new AssertionError("Dedicated QA app only");
             int count=new LanguageTest().run(getTargetContext());
-            out.putString("stream","PASS "+count+" language selection assertions\n");finish(Activity.RESULT_OK,out);
+            out.putString("stream","PASS "+count+" device language assertions\n");finish(Activity.RESULT_OK,out);
         }catch(Throwable failure){android.util.Log.e("RoutiaQA","Language selection",failure);out.putString("stream","FAIL language: "+failure);finish(Activity.RESULT_CANCELED,out);}return;}
         if(reportBilling){Bundle out=new Bundle();try{
             if(!Build.HARDWARE.contains("ranchu")&&!Build.HARDWARE.contains("goldfish"))throw new AssertionError("Emulator only");

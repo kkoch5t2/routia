@@ -7,7 +7,6 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 public class FocusActivity extends Activity {
-    @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     private final Handler handler=new Handler(Looper.getMainLooper());private TextView clock,status,pinButton;private Ring ring;private boolean ending,pinRequested,hadPin;private long heldAt;
     private final Runnable tick=new Runnable(){public void run(){update();if(!ending){Focus.checkpoint(FocusActivity.this);handler.postDelayed(this,1000);}}};
     @Override public void onCreate(Bundle state){setTheme(R.style.RoutiaDark);super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);getWindow().setStatusBarColor(0xff163C31);getWindow().setNavigationBarColor(0xff163C31);

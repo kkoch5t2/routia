@@ -10,7 +10,6 @@ import android.widget.*;
 import java.time.LocalDate;
 /** A single numeric field, reached directly by app, widget, or notification. */
 public final class RecordActivity extends Activity {
-    @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     static final String OPEN="app.routia.OPEN_AMOUNT";
     Store store;Store.Habit habit;Store.Metric metric;LocalDate day;EditText amount,note;TextView save;FrameLayout root;LinearLayout sheetShell,inputBody,inputFooter;boolean saving;
     static Intent intent(Context c,long id){return new Intent(c,RecordActivity.class).setAction(OPEN).setData(Uri.parse("routia://amount/"+id+"/"+LocalDate.now())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);}
