@@ -922,11 +922,10 @@
     <string name="ui_danger_words">削除|取り消</string>
     <string name="main_remove_record">取り消す</string>
     <string name="unit_minute">分</string>
+    <string name="locale_tag">ja</string>
     <string name="unit_times">回</string>
     <string name="language_system">端末の設定に従う</string>
-    <string name="language_system_detail">端末の言語が日本語なら日本語、それ以外は英語で表示します</string>
     <string name="language_card_title">🌐 言語</string>
-    <string name="language_card_body">アプリの表示言語を選べます。画面・通知・ウィジェット・これから作る継続レビューに反映されます。記録や設定は変わりません。保存済みのレビューは、作られたときの言語のままです。</string>
     <string name="language_button">表示言語 · %1$s</string>
     <string name="language_title">表示言語</string>
     <string name="language_apply">この言語にする</string>

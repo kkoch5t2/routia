@@ -923,11 +923,10 @@
     <string name="ui_danger_words">Delete|Remove|Cancel</string>
     <string name="main_remove_record">Remove</string>
     <string name="unit_minute">" min"</string>
+    <string name="locale_tag">en</string>
     <string name="unit_times">" times"</string>
     <string name="language_system">Follow device language</string>
-    <string name="language_system_detail">Japanese if the device language is Japanese, otherwise English</string>
     <string name="language_card_title">🌐 Language</string>
-    <string name="language_card_body">Choose the app\'s display language. It applies to screens, notifications, widgets and continuing reviews created from now on. Your records and settings don\'t change. Saved reviews stay in the language they were written in.</string>
     <string name="language_button">Display language · %1$s</string>
     <string name="language_title">Display language</string>
     <string name="language_apply">Use this language</string>

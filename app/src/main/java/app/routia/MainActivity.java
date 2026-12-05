@@ -584,9 +584,9 @@ public class MainActivity extends Activity {
         });
     }
     private void chooseLanguage(){
-        LinearLayout form=column();sub(form,S.s(R.string.language_card_body));space(form,14);
+        LinearLayout form=column();
         RadioGroup group=new RadioGroup(this);String current=AppLanguage.choice(this);
-        for(String choice:AppLanguage.choices()){RadioButton option=Ui.choice(this,AppLanguage.label(choice),AppLanguage.SYSTEM.equals(choice)?S.s(R.string.language_system_detail):"");option.setTag(choice);group.addView(option);if(choice.equals(current))group.check(option.getId());}
+        for(String choice:AppLanguage.choices()){RadioButton option=Ui.choice(this,AppLanguage.label(choice),"");option.setTag(choice);group.addView(option);if(choice.equals(current))group.check(option.getId());}
         form.addView(group);Dialog[] dialog={null};
         dialog[0]=formDialog("LANGUAGE",S.s(R.string.language_title),form,S.s(R.string.language_apply),()->{RadioButton picked=group.findViewById(group.getCheckedRadioButtonId());dialog[0].dismiss();if(picked!=null)AppLanguage.set(this,(String)picked.getTag());});
         Ui.show(dialog[0],this);
@@ -594,7 +594,7 @@ public class MainActivity extends Activity {
     private void settings(){
         header("MAKE IT YOURS",S.s(R.string.main_activity_242),S.s(R.string.main_activity_243));
         LinearLayout appearance=card(content);appearance.addView(text(S.s(R.string.main_activity_244),20,INK,true));space(appearance,14);appearance.addView(button(S.f(R.string.main_app_bg_button,AppColors.name(AppColors.selected(this))),false,()->backgroundColors(false)));
-        LinearLayout language=card(content);language.addView(text(S.s(R.string.language_card_title),20,INK,true));space(language,10);sub(language,S.s(R.string.language_card_body));space(language,14);language.addView(button(S.f(R.string.language_button,AppLanguage.label(AppLanguage.choice(this))),false,this::chooseLanguage));
+        LinearLayout language=card(content);language.addView(text(S.s(R.string.language_card_title),20,INK,true));space(language,14);language.addView(button(S.f(R.string.language_button,AppLanguage.label(AppLanguage.choice(this))),false,this::chooseLanguage));
         LinearLayout notification=card(content);notification.addView(text(S.s(R.string.main_activity_245),20,INK,true));space(notification,12);int reminderCount=Reminders.times(this).length;notification.addView(text(reminderCount==0?S.s(R.string.main_activity_246):S.p(R.plurals.main_times_per_day,reminderCount,reminderCount),21,GREEN,true));space(notification,6);sub(notification,Reminders.timesLabel(this));space(notification,10);sub(notification,S.s(R.string.main_activity_247));space(notification,18);notification.addView(button(S.s(R.string.main_activity_248),true,this::notificationTimes));space(notification,12);
         if(Reminders.allowed(this)){
             if(reminderCount>0&&Reminders.channelBlocked(this)){

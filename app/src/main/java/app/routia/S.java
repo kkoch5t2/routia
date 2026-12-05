@@ -28,8 +28,11 @@ public final class S {
     public static String s(int id){return resources().getString(id);}
     public static String p(int id,long count,Object... args){return resources().getQuantityString(id,(int)Math.min(count,Integer.MAX_VALUE),args);}
     public static String f(int id,Object... args){return resources().getString(id,args);}
-    /** Locale used for dates and numbers: the chosen language, else the device language. */
-    public static Locale locale(){Resources r=resources();return r.getConfiguration().getLocales().get(0);}
+    public static Locale locale(){
+        Resources r=resources();Locale shown=Locale.forLanguageTag(r.getString(R.string.locale_tag)),device=r.getConfiguration().getLocales().get(0);
+        // Keep regional formats when the device language is the displayed one; a device in another language shows English text with English dates.
+        return device.getLanguage().equals(shown.getLanguage())?device:shown;
+    }
     /** True when the displayed language is Japanese (used for the few layout choices that depend on it). */
     public static boolean japanese(){return "ja".equals(locale().getLanguage());}
 }
