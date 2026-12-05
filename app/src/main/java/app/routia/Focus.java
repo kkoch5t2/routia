@@ -17,9 +17,9 @@ public final class Focus {
     static synchronized void pause(Context c){if(!exists(c)||prefs(c).getBoolean("finished",false))return;long left=remaining(c);prefs(c).edit().putBoolean("paused",true).putLong("left",left).commit();c.getSystemService(AlarmManager.class).cancel(alarm(c));}
     static synchronized void resume(Context c){if(!exists(c)||!paused(c))return;long now=SystemClock.elapsedRealtime(),left=remaining(c);prefs(c).edit().putBoolean("paused",false).putLong("end",now+left).putInt("boot",boot(c)).commit();schedule(c,now+left);}
     static void start(Context c,long habit,int minutes){
-        if(!Store.get(c).metric(habit).kind().equals("time"))throw new IllegalArgumentException("タイマーは時間を記録する習慣で使えます");
-        if(minutes<1||minutes>180)throw new IllegalArgumentException("1〜180分で設定してください");
-        if(exists(c))throw new IllegalArgumentException("進行中のタイマーがあります");
+        if(!Store.get(c).metric(habit).kind().equals("time"))throw new IllegalArgumentException(S.s(R.string.focus_001));
+        if(minutes<1||minutes>180)throw new IllegalArgumentException(S.s(R.string.focus_002));
+        if(exists(c))throw new IllegalArgumentException(S.s(R.string.focus_003));
         long session=Store.get(c).newSession(habit),now=SystemClock.elapsedRealtime();
         prefs(c).edit().putLong("session",session).putLong("habit",habit).putLong("start",now).putLong("end",now+minutes*60000L).putLong("left",minutes*60000L).putBoolean("paused",false).putInt("minutes",minutes).putInt("boot",boot(c)).putString("day",LocalDate.now().toString()).putBoolean("finished",false).commit();
         schedule(c,now+minutes*60000L);

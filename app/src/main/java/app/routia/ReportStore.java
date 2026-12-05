@@ -103,11 +103,11 @@ final class ReportStore extends SQLiteOpenHelper {
         return getWritableDatabase().update("reports",v,"id=? AND state='counting' AND reserved=0",new String[]{""+id})==1;
     }
     void cancelUnsent(long habit){
-        ContentValues v=new ContentValues();v.put("state","stopped");v.put("problem","この目標の継続レビューをオフにしたため、送信前に停止しました。");
+        ContentValues v=new ContentValues();v.put("state","stopped");v.put("problem",S.s(R.string.report_store_001));
         getWritableDatabase().update("reports",v,"habit=? AND state IN ('queued','counting') AND reserved=0",new String[]{""+habit});
     }
     void cancelAllUnsent(){
-        cancelAllUnsent("継続レビュー全体をオフにしたため、送信前に停止しました。");
+        cancelAllUnsent(S.s(R.string.report_store_002));
     }
     void cancelAllUnsent(String reason){
         ContentValues v=new ContentValues();v.put("state","stopped");v.put("problem",reason);
@@ -129,7 +129,7 @@ final class ReportStore extends SQLiteOpenHelper {
      * usual fee confirmation. Nothing calls this automatically.
      */
     boolean releaseUnconfirmed(long id){
-        ContentValues v=new ContentValues();v.put("problem","利用者が課金されていないことを確認したため、確保枠を解除しました。料金を確認して作り直せます。");v.put("reserved",0);v.put("estimated",0);
+        ContentValues v=new ContentValues();v.put("problem",S.s(R.string.report_store_003));v.put("reserved",0);v.put("estimated",0);
         return getWritableDatabase().update("reports",v,"id=? AND state='stopped' AND reserved>0 AND result=''",new String[]{""+id})==1;
     }
     boolean sending(long id,double reserve){ContentValues v=new ContentValues();v.put("state","sending");v.put("reserved",reserve);v.put("sent_at",System.currentTimeMillis());return getWritableDatabase().update("reports",v,"id=? AND state='counting'",new String[]{""+id})==1;}
@@ -157,7 +157,7 @@ final class ReportStore extends SQLiteOpenHelper {
     }
     void releaseNotice(long id){ContentValues v=new ContentValues();v.put("notified",0);getWritableDatabase().update("reports",v,"id=?",new String[]{""+id});}
     void recoverInterrupted(){
-        getWritableDatabase().execSQL("UPDATE reports SET state='stopped',problem='通信結果を確認できなかったため停止しました。自動で再送しません。' WHERE state IN ('sending','counting')");
+        getWritableDatabase().execSQL("UPDATE reports SET state='stopped',problem=? WHERE state IN ('sending','counting')",new Object[]{S.s(R.string.report_store_004)});
     }
     /**
      * Amount committed in the local calendar month of {@code day}: every row that reached paid submission,

@@ -12,8 +12,8 @@ import java.time.LocalDate;
 final class ReportNotices {
     static final String CHANNEL="continuing_reviews_v1";
     static void channel(Context c){
-        NotificationChannel channel=new NotificationChannel(CHANNEL,"継続レビューの完成",NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("継続レビューの自動生成が完了したときにお知らせします。");
+        NotificationChannel channel=new NotificationChannel(CHANNEL,S.s(R.string.report_notices_001),NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription(S.s(R.string.report_notices_002));
         c.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
     static boolean allowed(Context c){
@@ -28,9 +28,9 @@ final class ReportNotices {
     static Notification notification(Context c,ReportStore.Item item){
         PendingIntent open=PendingIntent.getActivity(c,0,reportIntent(c,item),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification publicView=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("継続レビューができました").setContentText("アプリで確認できます。").build();
+            .setContentTitle(S.s(R.string.report_notices_003)).setContentText(S.s(R.string.report_notices_004)).build();
         return new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("継続レビューができました").setContentText(item.goal()+"のレビューを確認できます。")
+            .setContentTitle(S.s(R.string.report_notices_003)).setContentText(S.f(R.string.report_notices_ready_text,item.goal()))
             .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(publicView).build();
     }

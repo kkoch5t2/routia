@@ -15,14 +15,14 @@ final class ReportVisuals extends View {
     ReportVisuals(Context c){this(c,new JSONObject(),SERIES);}
     ReportVisuals(Context c,JSONObject data,int type){
         super(c);facts=data;kind=type;series=chartData(data);setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-        String description=type==ARROW?"提案する行動から、試したあとの確認へ":type==WEEKDAY?"曜日ごとの達成日 / 対象日。対象日の達成済み記録も含みます。":series==null?"記録を表示できません":series.numeric?"実施量の推移。未記録をゼロとして描きません。":"累計達成日数の推移。チケットは加算しません。";
+        String description=type==ARROW?S.s(R.string.report_visuals_001):type==WEEKDAY?S.s(R.string.report_visuals_002):series==null?S.s(R.string.report_visuals_003):series.numeric?S.s(R.string.report_visuals_004):S.s(R.string.report_visuals_005);
         if(type==SERIES&&series!=null){
             StringBuilder details=new StringBuilder(description);
             for(ReportChartData.Day day:series.days){
-                details.append(" ").append(shortDate(day.day())).append("：");
+                details.append(" ").append(shortDate(day.day())).append(S.s(R.string.report_visuals_006));
                 Double value=series.value(day);
-                if(series.numeric&&value==null)details.append(day.pending()?"未確定":day.achieved()?"量未記録":day.ticket()?"チケット":"未記録");
-                else details.append(Ui.number(value)).append(series.numeric?series.unit:"日");
+                if(series.numeric&&value==null)details.append(day.pending()?S.s(R.string.report_visuals_007):day.achieved()?S.s(R.string.report_visuals_008):day.ticket()?S.s(R.string.report_visuals_009):S.s(R.string.report_visuals_010));
+                else details.append(Ui.number(value)).append(series.numeric?series.unit:S.s(R.string.report_visuals_011));
             }description=details.toString();
         }
         setContentDescription(description);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -52,14 +52,14 @@ final class ReportVisuals extends View {
             p.setColor(Ui.ink(getContext(),Ui.GREEN));p.setStrokeWidth(d(2));float x=getWidth()/2f;c.drawLine(x,0,x,getHeight()-d(6),p);
             triangle.reset();triangle.moveTo(x-d(4),getHeight()-d(9));triangle.lineTo(x+d(4),getHeight()-d(9));triangle.lineTo(x,getHeight()-d(3));triangle.close();c.drawPath(triangle,p);return;
         }
-        if(series==null){text(c,"記録を表示できません",getWidth()/2f,getHeight()/2f,Ui.MUTED,13,Paint.Align.CENTER);return;}
+        if(series==null){text(c,S.s(R.string.report_visuals_003),getWidth()/2f,getHeight()/2f,Ui.MUTED,13,Paint.Align.CENTER);return;}
         if(kind==SERIES)history(c);else weekday(c);
     }
     static String shortDate(LocalDate date){return date.getMonthValue()+"/"+date.getDayOfMonth();}
     float x(int index,float left,float width){return series.days.size()==1?left+width/2:left+width*index/(series.days.size()-1);}
     void history(Canvas c){
         boolean empty=series.numeric?series.measured==0:series.achieved==0&&series.days.get(series.days.size()-1).cumulative()==0;
-        if(empty){text(c,"表示できる実記録がまだありません",getWidth()/2f,getHeight()/2f,Ui.MUTED,13,Paint.Align.CENTER);return;}
+        if(empty){text(c,S.s(R.string.report_visuals_012),getWidth()/2f,getHeight()/2f,Ui.MUTED,13,Paint.Align.CENTER);return;}
         float left=d(38),right=getWidth()-d(14),top=d(26),base=getHeight()-d(35),width=Math.max(d(30),right-left),height=Math.max(d(30),base-top);
         double maximum=1;
         for(ReportChartData.Day day:series.days){Double value=series.value(day);if(value!=null)maximum=Math.max(maximum,value);}
@@ -91,7 +91,7 @@ final class ReportVisuals extends View {
     void weekday(Canvas c){
         float col=getWidth()/7f,base=getHeight()-d(48),top=d(28),height=Math.max(d(30),base-top);
         p.setStrokeWidth(d(1));p.setColor(Ui.surface(getContext(),0xffDDE5DB));c.drawLine(0,base,getWidth(),base,p);
-        String[] labels={"月","火","水","木","金","土","日"};
+        String[] labels={S.s(R.string.report_visuals_013),S.s(R.string.report_visuals_014),S.s(R.string.report_visuals_015),S.s(R.string.report_visuals_016),S.s(R.string.report_visuals_017),S.s(R.string.report_visuals_018),S.s(R.string.report_visuals_019)};
         for(int i=0;i<7;i++){
             int n=series.weekdayDone[i],den=series.weekdayEligible[i];float ratio=den==0?0:Math.min(1,n/(float)den),x=col*(i+.5f);
             p.setColor(Ui.surface(getContext(),Ui.PALE));c.drawRoundRect(x-d(11),top,x+d(11),base,d(5),d(5),p);

@@ -14,21 +14,23 @@ public final class ReportBudget {
     public static final int PRICE_VALID_DAYS=30, PRICE_WARN_DAYS=7;
     public static final BigDecimal YEN_PER_USD=new BigDecimal("200"), MARGIN=new BigDecimal("1.30");
     private static final BigDecimal MILLION=new BigDecimal("1000000");
-    public record Model(String id,String label,String detail,BigDecimal input,BigDecimal write,BigDecimal output) {}
+    public record Model(String id,String label,ReportDetail.T detailText,BigDecimal input,BigDecimal write,BigDecimal output) {
+        public String detail(){return detailText.get();}
+    }
     public static final List<Model> MODELS=Collections.unmodifiableList(Arrays.asList(
-        new Model("gpt-6-luna","GPT-6 Luna","低価格 · 出費を小さく",new BigDecimal("0.1"),new BigDecimal("0.25"),new BigDecimal("0.5")),
-        new Model(MODEL,"GPT-6.1 Sol","バランス · 初期設定",new BigDecimal("2"),new BigDecimal("5"),new BigDecimal("10")),
-        new Model("gpt-6-astra","GPT-6 Astra","高価格 · 同じ利用量でも出費が大きい",new BigDecimal("10"),new BigDecimal("25"),new BigDecimal("50"))));
+        new Model("gpt-6-luna","GPT-6 Luna",new ReportDetail.T("report_budget_001","低価格 · 出費を小さく"),new BigDecimal("0.1"),new BigDecimal("0.25"),new BigDecimal("0.5")),
+        new Model(MODEL,"GPT-6.1 Sol",new ReportDetail.T("report_budget_002","バランス · 初期設定"),new BigDecimal("2"),new BigDecimal("5"),new BigDecimal("10")),
+        new Model("gpt-6-astra","GPT-6 Astra",new ReportDetail.T("report_budget_003","高価格 · 同じ利用量でも出費が大きい"),new BigDecimal("10"),new BigDecimal("25"),new BigDecimal("50"))));
     public record Options(String model,int limitYen,ReportDetail detail,int monthlyYen) {
         public Options(String model,int limitYen){this(model,limitYen,ReportDetail.STANDARD);}
         public Options(String model,int limitYen,ReportDetail detail){this(model,limitYen,detail,MONTHLY_LIMIT_YEN);}
         public Options {
             Objects.requireNonNull(detail); ReportBudget.model(model);
-            if(limitYen<MIN_YEN||limitYen>MAX_YEN||(limitYen-MIN_YEN)%STEP_YEN!=0)throw new IllegalArgumentException("上限は100〜1,000円、50円刻みで選んでください");
-            if(monthlyYen<MONTHLY_MIN_YEN||monthlyYen>MONTHLY_MAX_YEN||(monthlyYen-MONTHLY_MIN_YEN)%MONTHLY_STEP_YEN!=0)throw new IllegalArgumentException("月の上限は500〜10,000円、500円刻みで選んでください");
+            if(limitYen<MIN_YEN||limitYen>MAX_YEN||(limitYen-MIN_YEN)%STEP_YEN!=0)throw new IllegalArgumentException(Msg.t("report_budget_004","上限は100〜1,000円、50円刻みで選んでください"));
+            if(monthlyYen<MONTHLY_MIN_YEN||monthlyYen>MONTHLY_MAX_YEN||(monthlyYen-MONTHLY_MIN_YEN)%MONTHLY_STEP_YEN!=0)throw new IllegalArgumentException(Msg.t("report_budget_005","月の上限は500〜10,000円、500円刻みで選んでください"));
         }
         /** A monthly cap below one report's cap could block every paid report, so saving rejects it. */
-        public void requireConsistent(){if(monthlyYen<limitYen)throw new IllegalArgumentException("月の上限は1回の上限以上にしてください");}
+        public void requireConsistent(){if(monthlyYen<limitYen)throw new IllegalArgumentException(Msg.t("report_budget_006","月の上限は1回の上限以上にしてください"));}
     }
     /**
      * Amount a paid row counts against its month. Unsent rows count nothing. A completed report counts its
@@ -50,8 +52,7 @@ public final class ReportBudget {
         if(used.compareTo(new BigDecimal(monthlyYen))>=0)throw monthlyStop(monthlyYen,used);
     }
     private static IllegalArgumentException monthlyStop(int monthlyYen,BigDecimal used){
-        return new IllegalArgumentException("今月の上限（"+String.format(Locale.JAPAN,"%,d",monthlyYen)+"円相当）を超えるため、有料生成前に停止しました。今月の使用見込み："
-            +String.format(Locale.JAPAN,"%,d",used.setScale(0,RoundingMode.CEILING).intValue())+"円相当。来月1日以降に再実行するか、共通設定で月の上限を見直してください。");
+        return new IllegalArgumentException(Msg.f("report_budget_month_cap_exceeded","今月の上限（%1$s円相当）を超えるため、有料生成前に停止しました。今月の使用見込み：%2$s円相当。来月1日以降に再実行するか、共通設定で月の上限を見直してください。",String.format(Locale.ROOT,"%,d",monthlyYen),String.format(Locale.ROOT,"%,d",used.setScale(0,RoundingMode.CEILING).intValue())));
     }
     /**
      * The provider may answer with a dated snapshot of the requested model (for example "gpt-6-luna-2026-11-01").
@@ -62,7 +63,7 @@ public final class ReportBudget {
         if(returned.equals(requested))return true;
         return returned.startsWith(requested+"-")&&returned.substring(requested.length()+1).matches("\\d{4}-\\d{2}-\\d{2}");
     }
-    public static Model model(String id) {for(Model m:MODELS)if(m.id().equals(id))return m;throw new IllegalArgumentException("モデルの設定を確認してください");}
+    public static Model model(String id) {for(Model m:MODELS)if(m.id().equals(id))return m;throw new IllegalArgumentException(Msg.t("report_budget_007","モデルの設定を確認してください"));}
     public static Options defaults(){return new Options(MODEL,LIMIT_YEN);}
     public static LocalDate priceExpires(){return LocalDate.parse(PRICE_CHECKED).plusDays(PRICE_VALID_DAYS);}
     public static boolean priceValid(LocalDate now){return !now.isBefore(LocalDate.parse(PRICE_CHECKED))&&!now.isAfter(priceExpires());}
@@ -71,22 +72,22 @@ public final class ReportBudget {
     /** Advance notice for the price-check deadline, or null while it is not yet near. */
     public static String priceNotice(LocalDate now){
         String date=priceExpires().getMonthValue()+"/"+priceExpires().getDayOfMonth();
-        if(!priceValid(now))return "⚠️ 料金情報の確認期限（"+date+"）を過ぎたため、有料生成を停止しています。アプリの更新が必要です。";
+        if(!priceValid(now))return Msg.f("report_budget_price_expired","⚠️ 料金情報の確認期限（%1$s）を過ぎたため、有料生成を停止しています。アプリの更新が必要です。",date);
         long left=priceDaysLeft(now);
         if(left>PRICE_WARN_DAYS)return null;
-        return "⚠️ 料金情報の確認期限は"+date+"です（"+(left==0?"今日まで":"あと"+left+"日")+"）。期限を過ぎると、アプリを更新するまで有料生成は停止します。";
+        return Msg.f("report_budget_price_warning","⚠️ 料金情報の確認期限は%1$sです（%2$s）。期限を過ぎると、アプリを更新するまで有料生成は停止します。",date,left==0?Msg.t("report_budget_008","今日まで"):left==1?Msg.f("report_budget_left_one","あと%1$d日",left):Msg.f("report_budget_left_other","あと%1$d日",left));
     }
     public record Reservation(int maxOutput, BigDecimal reservedYen) {}
     public static Reservation reserve(int inputTokens,LocalDate now){return reserve(defaults(),inputTokens,now);}
     public static Reservation reserve(Options options,int inputTokens,LocalDate now) {
         if(!priceValid(now))
-            throw new IllegalArgumentException("料金情報の更新が必要です。更新するまで有料生成は停止します");
-        if(inputTokens<1||inputTokens>INPUT_LIMIT)throw new IllegalArgumentException("記録が多いため、送信する期間を短くしてください");
+            throw new IllegalArgumentException(Msg.t("report_budget_009","料金情報の更新が必要です。更新するまで有料生成は停止します"));
+        if(inputTokens<1||inputTokens>INPUT_LIMIT)throw new IllegalArgumentException(Msg.t("report_budget_010","記録が多いため、送信する期間を短くしてください"));
         Model m=model(options.model());
         BigDecimal usd=new BigDecimal(options.limitYen()).divide(YEN_PER_USD.multiply(MARGIN),16,RoundingMode.DOWN);
         BigDecimal available=usd.subtract(m.write().multiply(new BigDecimal(inputTokens)).divide(MILLION));
         int output=Math.min(DESIRED_OUTPUT,available.multiply(MILLION).divide(m.output(),0,RoundingMode.DOWN).intValue());
-        if(output<6000)throw new IllegalArgumentException("このモデルと記録量では上限内で生成できません。モデルか上限を変更してください");
+        if(output<6000)throw new IllegalArgumentException(Msg.t("report_budget_011","このモデルと記録量では上限内で生成できません。モデルか上限を変更してください"));
         return new Reservation(output,ceiling(m.id(),inputTokens,output));
     }
     public static BigDecimal ceiling(int input,int output){return ceiling(MODEL,input,output);}
@@ -116,7 +117,7 @@ public final class ReportBudget {
             BigDecimal step=high.compareTo(new BigDecimal("100"))>=0?new BigDecimal("5"):scale==1?new BigDecimal("0.1"):BigDecimal.ONE;
             String lower=low.setScale(scale,RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
             String upper=high.divide(step,0,RoundingMode.CEILING).multiply(step).stripTrailingZeros().toPlainString();
-            return "約"+lower+"〜"+upper+"円 / 回";
+            return Msg.f("report_budget_cost_range","約%1$s〜%2$s円 / 回",lower,upper);
         }
     }
     public static CostRange referenceRange(String id,ReportDetail detail){

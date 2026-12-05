@@ -25,11 +25,12 @@ public final class Mascot extends View {
     @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);destination.set(0,0,getWidth(),getHeight());drawFit(getContext(),canvas,pose,destination,paint);}
     static Bitmap bitmap(Context c,int pose,int pixels){Bitmap image=Bitmap.createBitmap(pixels,pixels,Bitmap.Config.ARGB_8888);drawFit(c,new Canvas(image),pose,new RectF(0,0,pixels,pixels),new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG));return image;}
     static LinearLayout guideHeader(Context c){return guideHeader(c,GUIDE);}
-    static int forExplanation(String text){if(text.contains("ルティについて"))return WELCOME;if(text.contains("集中")||text.contains("タイマー")||text.contains("画面固定"))return FOCUS;if(text.contains("再開")||text.contains("チケット")||text.contains("お休み"))return CALM;if(text.contains("成果")||text.contains("記録")||text.contains("66日"))return PROGRESS;return GUIDE;}
+    private static boolean has(String text,int id){return text.toLowerCase(java.util.Locale.ROOT).contains(S.s(id).toLowerCase(java.util.Locale.ROOT));}
+    static int forExplanation(String text){if(has(text,R.string.mascot_001))return WELCOME;if(has(text,R.string.mascot_002)||has(text,R.string.mascot_003)||has(text,R.string.mascot_004))return FOCUS;if(has(text,R.string.mascot_005)||has(text,R.string.mascot_006)||has(text,R.string.mascot_007))return CALM;if(has(text,R.string.mascot_008)||has(text,R.string.mascot_009)||has(text,R.string.mascot_010))return PROGRESS;return GUIDE;}
     static LinearLayout guideHeader(Context c,int pose){
         LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);row.setId(R.id.ruti_guide);
         row.addView(new Mascot(c,pose),new LinearLayout.LayoutParams(Ui.dp(c,72),Ui.dp(c,72)));
-        TextView label=Ui.text(c,"ルティのヒント",12,Ui.MUTED,true);LinearLayout.LayoutParams text=new LinearLayout.LayoutParams(0,-2,1);text.leftMargin=Ui.dp(c,10);row.addView(label,text);return row;
+        TextView label=Ui.text(c,S.s(R.string.mascot_011),12,Ui.MUTED,true);LinearLayout.LayoutParams text=new LinearLayout.LayoutParams(0,-2,1);text.leftMargin=Ui.dp(c,10);row.addView(label,text);return row;
     }
-    static void intro(Activity a){Ui.show(Ui.sheet(a,"ROUTIA / ルティについて","小さな一歩を、蓄えに。","Routiaの相棒、リスの「ルティ」です。\n\nどんぐりを少しずつ蓄える姿に、毎日の小さな行動が積み重なることを重ねました。ホームで迎え、ヒントで案内し、目標に届いたら一緒に喜びます。\n\nどんぐりは積み重ねのシンボルです。達成日数や時間・量は、実際の記録から表示します。","よろしく、ルティ",null),a);}
+    static void intro(Activity a){Ui.show(Ui.sheet(a,S.s(R.string.mascot_012),S.s(R.string.mascot_013),S.s(R.string.mascot_014),S.s(R.string.mascot_015),null),a);}
 }

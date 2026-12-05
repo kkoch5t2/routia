@@ -7,7 +7,7 @@ import android.accessibilityservice.AccessibilityService;
 import java.time.*;
 public class UiSmokeInstrumentation extends Instrumentation {
     private int checks;private void check(boolean ok,String msg){checks++;if(!ok)throw new AssertionError(msg);}
-    @Override public void onCreate(Bundle b){super.onCreate(b);start();}
+    @Override public void onCreate(Bundle b){AppLanguage.pinForTests("ja");super.onCreate(b);start();}
     private AccessibilityNodeInfo find(String text){AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();if(root==null)return null;for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(text))if(text.equals(n.getText()==null?"":n.getText().toString()))return n;return null;}
     private AccessibilityNodeInfo await(String text){long deadline=SystemClock.uptimeMillis()+8000;while(SystemClock.uptimeMillis()<deadline){AccessibilityNodeInfo n=find(text);if(n!=null)return n;SystemClock.sleep(100);}throw new AssertionError("UI text missing: "+text);}
     private void tap(String s){AccessibilityNodeInfo n=await(s);while(!n.isClickable()&&n.getParent()!=null)n=n.getParent();check(n.performAction(AccessibilityNodeInfo.ACTION_CLICK),"Tap "+s);waitForIdleSync();SystemClock.sleep(350);}

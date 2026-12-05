@@ -70,11 +70,11 @@ final class WeeklyWidgetReview {
     void palettes(Context c){
         int original=AppColors.selected(c),widgetOriginal=WidgetColors.selected(c);
         try{
-            check(WidgetColors.NAMES.length==7,"Black is an additional palette");
+            check(WidgetColors.names().length==7,"Black is an additional palette");
             check(Color.red(WidgetColors.COLORS[0])-Color.blue(WidgetColors.COLORS[0])>=40,"Cream is visibly warm");
             check(WidgetColors.COLORS[1]==Color.WHITE,"White is white");
             check(WidgetColors.COLORS[6]==0xff121212,"Black is neutral");
-            for(int color=0;color<WidgetColors.NAMES.length;color++){
+            for(int color=0;color<WidgetColors.names().length;color++){
                 final int selected=color;instrumentation.runOnMainSync(()->{
                     LinearLayout preview=WidgetColors.preview(c,selected);
                     check(((GradientDrawable)preview.getBackground()).getColor().getDefaultColor()==WidgetColors.COLORS[selected],"Preview matches swatch");
@@ -94,11 +94,11 @@ final class WeeklyWidgetReview {
     void picker(Context c)throws Exception{
         int original=WidgetColors.selected(c);UxReview ui=new UxReview(instrumentation);
         ui.a=instrumentation.startActivitySync(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        ui.mainTap("設定");ui.mainTap("背景色を選ぶ · "+WidgetColors.NAMES[original]);
+        ui.mainTap("設定");ui.mainTap("背景色を選ぶ · "+WidgetColors.names()[original]);
         instrumentation.runOnMainSync(()->{
             View window=null;for(View candidate:WindowInspector.getGlobalWindowViews())if(PreviewFrames.find(candidate,"ウィジェットの背景色")!=null){window=candidate;break;}
             if(window==null)throw new AssertionError("Missing color picker");
-            for(String name:WidgetColors.NAMES)check(PreviewFrames.find(window,name)!=null,"Picker includes "+name);
+            for(String name:WidgetColors.names())check(PreviewFrames.find(window,name)!=null,"Picker includes "+name);
             PreviewFrames.find(window,"ブラック").performClick();ScrollView scroll=PreviewFrames.scroll(window);if(scroll!=null)scroll.fullScroll(View.FOCUS_DOWN);
             check(WidgetColors.selected(c)==original,"Preview does not save prematurely");
         });

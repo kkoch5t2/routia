@@ -18,7 +18,7 @@ public final class Rules {
     }
     /** Any positive numeric effort is a successful day; a target is optional. */
     public static int amountLevel(double amount,double target){
-        if(!Double.isFinite(amount)||amount<0||amount>1000000||!Double.isFinite(target)||target<0)throw new IllegalArgumentException("数値を確認してください");
+        if(!Double.isFinite(amount)||amount<0||amount>1000000||!Double.isFinite(target)||target<0)throw new IllegalArgumentException(Msg.t("rules_001","数値を確認してください"));
         return amount==0?NONE:target>0&&amount<target?MINIMUM:FULL;
     }
     public static boolean validActionDate(String date, LocalDate today) {
@@ -51,7 +51,7 @@ public final class Rules {
         if(target>0&&amount>target)return "🚀";
         return "✅";
     }
-    public static String summary(int streak,int total){return "🔥 連続"+streak+"日 / ✅ 累計"+total+"日";}
+    public static String summary(int streak,int total){return Msg.f("rules_summary","🔥 連続%1$d日 / ✅ 累計%2$d日",streak,total);}
     public static boolean celebrationEligible(String kind,double target,int level,Double amount){
         return level>=FULL && ("check".equals(kind)||target>0&&amount!=null&&Double.isFinite(amount)&&amount>=target);
     }
@@ -59,8 +59,8 @@ public final class Rules {
         if(!celebrationEligible(kind,target,level,amount))return false;
         return "check".equals(kind)?level>beforeLevel:!celebrationEligible(kind,target,beforeLevel,beforeAmount);
     }
-    public static String grade(int level){return level==EXTRA?"🚀 チャレンジ達成":level==FULL?"🏆 目標達成":level==MINIMUM?"🌱 ミニ達成":"未記録";}
+    public static String grade(int level){return level==EXTRA?Msg.t("rules_002","🚀 チャレンジ達成"):level==FULL?Msg.t("rules_003","🏆 目標達成"):level==MINIMUM?Msg.t("rules_004","🌱 ミニ達成"):Msg.t("rules_005","未記録");}
     public static String feedback(boolean recovery, int level) {
-        return recovery ? "おかえりなさい。リカバリー成功！" : level == EXTRA ? "チャレンジ達成！目標の先まで進みました。" : level == FULL ? "目標達成！今日の一歩を記録しました。" : "ミニ達成。小さな一歩を記録しました。";
+        return recovery ? Msg.t("rules_006","おかえりなさい。リカバリー成功！") : level == EXTRA ? Msg.t("rules_007","チャレンジ達成！目標の先まで進みました。") : level == FULL ? Msg.t("rules_008","目標達成！今日の一歩を記録しました。") : Msg.t("rules_009","ミニ達成。小さな一歩を記録しました。");
     }
 }

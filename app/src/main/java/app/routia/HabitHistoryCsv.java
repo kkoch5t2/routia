@@ -20,14 +20,18 @@ final class HabitHistoryCsv {
     private HabitHistoryCsv() {}
 
     enum Period {
-        ALL("全期間"),
-        THIS_MONTH("今月"),
-        LAST_MONTH("先月");
+        ALL(R.string.habit_history_csv_001),
+        THIS_MONTH(R.string.habit_history_csv_002),
+        LAST_MONTH(R.string.habit_history_csv_003);
 
-        final String label;
+        private final int labelRes;
 
-        Period(String label) {
-            this.label = label;
+        Period(int labelRes) {
+            this.labelRes = labelRes;
+        }
+
+        String label() {
+            return S.s(labelRes);
         }
     }
 
@@ -80,7 +84,7 @@ final class HabitHistoryCsv {
     }
 
     static void writeHeader(Writer output) throws IOException {
-        output.write("\uFEFF日付,習慣名,達成段階,記録値,単位\r\n");
+        output.write("\uFEFF" + S.s(R.string.habit_history_csv_004) + "\r\n");
     }
 
     static void writeRow(Writer output, String day, String name, int level, Double amount, String unit)
@@ -94,7 +98,7 @@ final class HabitHistoryCsv {
         boolean hasAmount = amount != null && Double.isFinite(amount);
         if (hasAmount) output.write(BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString());
         output.write(',');
-        if (hasAmount) writeText(output, unit);
+        if (hasAmount) writeText(output, Ui.unit(unit).trim());
         output.write("\r\n");
     }
 

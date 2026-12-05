@@ -16,7 +16,7 @@ final class AppearanceReview {
     boolean contains(View root,String text){if(root instanceof TextView&&((TextView)root).getText().toString().contains(text))return true;if(root instanceof ViewGroup)for(int at=0;at<((ViewGroup)root).getChildCount();at++)if(contains(((ViewGroup)root).getChildAt(at),text))return true;return false;}
     View window(String text){for(View root:WindowInspector.getGlobalWindowViews())if(PreviewFrames.find(root,text)!=null)return root;throw new AssertionError("Window missing "+text);}
     void ticket(View scope){i.runOnMainSync(()->{View button=description(scope,"継続チケットの説明");if(button==null)throw new AssertionError("Missing ticket info");button.performClick();});i.waitForIdleSync();}
-    void openColors(){ui.mainTap("背景色を選ぶ · "+WidgetColors.NAMES[WidgetColors.selected(ui.a)]);}
+    void openColors(){ui.mainTap("背景色を選ぶ · "+WidgetColors.names()[WidgetColors.selected(ui.a)]);}
     void paletteModes(){for(boolean night:new boolean[]{false,true}){
         android.content.res.Configuration config=new android.content.res.Configuration(i.getTargetContext().getResources().getConfiguration());
         config.uiMode=(config.uiMode&~android.content.res.Configuration.UI_MODE_NIGHT_MASK)|(night?android.content.res.Configuration.UI_MODE_NIGHT_YES:android.content.res.Configuration.UI_MODE_NIGHT_NO);
@@ -25,10 +25,10 @@ final class AppearanceReview {
         if(Build.VERSION.SDK_INT>=29){android.util.TypedValue attr=new android.util.TypedValue();check(themed.getTheme().resolveAttribute(android.R.attr.forceDarkAllowed,attr,true)&&attr.data==0,"Automatic recoloring disabled "+night);if(night)check(themed.getTheme().resolveAttribute(android.R.attr.isLightTheme,attr,true)&&attr.data==0,"Native dark theme declared");}
         int surface=Ui.surface(themed,Color.WHITE);
         for(int color:new int[]{Ui.INK,Ui.MUTED,Ui.GREEN}){int foreground=Ui.ink(themed,color);double contrast=(Math.max(Color.luminance(foreground),Color.luminance(surface))+.05)/(Math.min(Color.luminance(foreground),Color.luminance(surface))+.05);check(contrast>=4.5,"App text contrast "+night);}
-        for(int color=0;color<WidgetColors.NAMES.length;color++){LinearLayout preview=WidgetColors.preview(themed,color);check(((GradientDrawable)preview.getBackground()).getColor().getDefaultColor()==WidgetColors.COLORS[color],"Exact preview background "+night+" "+color);check(((TextView)preview.getChildAt(0)).getCurrentTextColor()==WidgetColors.ink(color),"Exact preview foreground "+night+" "+color);}
+        for(int color=0;color<WidgetColors.names().length;color++){LinearLayout preview=WidgetColors.preview(themed,color);check(((GradientDrawable)preview.getBackground()).getColor().getDefaultColor()==WidgetColors.COLORS[color],"Exact preview background "+night+" "+color);check(((TextView)preview.getChildAt(0)).getCurrentTextColor()==WidgetColors.ink(color),"Exact preview foreground "+night+" "+color);}
     }}
     void explicitAppColors(){Context c=i.getTargetContext();int appOriginal=AppColors.selected(c),widgetOriginal=WidgetColors.selected(c);try{
-        for(int color=0;color<WidgetColors.NAMES.length;color++){AppColors.save(c,color);check(AppColors.selected(c)==color,"App background persists "+color);check(Ui.surface(c,Ui.BG)==WidgetColors.COLORS[color],"App uses selected exact background "+color);check(Ui.night(c)==WidgetColors.dark(color),"Explicit app palette controls foreground "+color);check(WidgetColors.selected(c)==widgetOriginal,"App palette leaves widget preference unchanged "+color);
+        for(int color=0;color<WidgetColors.names().length;color++){AppColors.save(c,color);check(AppColors.selected(c)==color,"App background persists "+color);check(Ui.surface(c,Ui.BG)==WidgetColors.COLORS[color],"App uses selected exact background "+color);check(Ui.night(c)==WidgetColors.dark(color),"Explicit app palette controls foreground "+color);check(WidgetColors.selected(c)==widgetOriginal,"App palette leaves widget preference unchanged "+color);
             LinearLayout preview=AppColors.preview(c,color);check(((GradientDrawable)preview.getBackground()).getColor().getDefaultColor()==WidgetColors.COLORS[color],"App preview matches selected background "+color);
         }
         AppColors.save(c,-1);check(Ui.night(c)==AppColors.systemNight(c),"System default restores device-following mode");
@@ -49,7 +49,7 @@ final class AppearanceReview {
         try{
             openColors();ui.choose("ダーク");check(WidgetColors.selected(ui.a)==original,"Preview does not change saved color");check(description(window("ウィジェットの背景色"),"色のプレビュー：ダーク")!=null,"Selected preview updates");ui.shot("widget-dark-preview");ui.tap("戻る");check(WidgetColors.selected(ui.a)==original,"Cancel keeps prior background");
             openColors();ui.choose("ダーク");ui.tap("この色で保存");check(WidgetColors.selected(ui.a)==5,"Save persists selected background");openColors();check(ui.await("ダーク").isChecked(),"Reopen restores selected swatch");ui.choose("ローズ");ui.shot("widget-rose-preview");ui.tap("戻る");check(WidgetColors.selected(ui.a)==5,"Draft swatch does not overwrite saved background");
-            for(int color=0;color<WidgetColors.NAMES.length;color++){final int selected=color;WidgetColors.save(ui.a,color);i.runOnMainSync(()->{
+            for(int color=0;color<WidgetColors.names().length;color++){final int selected=color;WidgetColors.save(ui.a,color);i.runOnMainSync(()->{
                 View rendered=WidgetCollections.preview(ui.a,WidgetCollections.RECORD);GradientDrawable background=(GradientDrawable)rendered.findViewById(R.id.widget_root).getBackground();
                 check(background.getColor().getDefaultColor()==WidgetColors.COLORS[selected],"RemoteViews applies background "+selected);
                 TextView title=rendered.findViewById(R.id.widget_title),goal=rendered.findViewById(R.id.row_goal),minimum=rendered.findViewById(R.id.row_min_button);
