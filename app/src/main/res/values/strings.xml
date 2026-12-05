@@ -110,7 +110,7 @@
     <string name="habit_history_csv_001">All time</string>
     <string name="habit_history_csv_002">This month</string>
     <string name="habit_history_csv_003">Last month</string>
-    <string name="habit_history_csv_004">"﻿Date,Habit,Achievement level,Value,Unit\n"</string>
+    <string name="habit_history_csv_004">Date,Habit,Achievement level,Value,Unit</string>
     <string name="habit_widget_001">✅ Widget added</string>
     <string name="habit_widget_002">✅ Routia records</string>
     <string name="habit_widget_003">🌱 Mini</string>

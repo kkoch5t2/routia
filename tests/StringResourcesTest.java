@@ -31,6 +31,7 @@ public class StringResourcesTest {
         for(String key:english){
             if(!en.unformatted.contains(key))check(specs(en.strings.get(key)).equals(specs(ja.strings.get(key))),"Same format arguments in both languages: "+key);
             check(!en.strings.get(key).isBlank()&&!ja.strings.get(key).isBlank(),"Not blank: "+key);
+            for(String text:new String[]{en.strings.get(key),ja.strings.get(key)})check(text.indexOf('\uFEFF')<0&&text.indexOf('\r')<0,"No byte-order mark or carriage return in a resource (lint ByteOrderMark; write them in code): "+key);
             check(en.unformatted.equals(ja.unformatted),"Same unformatted strings");
             check(!containsJapanese(en.strings.get(key))||key.equals("habit_history_csv_004")==false&&allowJapanese(key),"English text is not Japanese: "+key);
         }

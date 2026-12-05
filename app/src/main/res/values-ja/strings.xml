@@ -109,7 +109,7 @@
     <string name="habit_history_csv_001">全期間</string>
     <string name="habit_history_csv_002">今月</string>
     <string name="habit_history_csv_003">先月</string>
-    <string name="habit_history_csv_004">"﻿日付,習慣名,達成段階,記録値,単位\n"</string>
+    <string name="habit_history_csv_004">日付,習慣名,達成段階,記録値,単位</string>
     <string name="habit_widget_001">✅ ウィジェットを追加しました</string>
     <string name="habit_widget_002">✅ Routiaの記録</string>
     <string name="habit_widget_003">🌱 ミニ</string>

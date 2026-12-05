@@ -84,7 +84,7 @@ final class HabitHistoryCsv {
     }
 
     static void writeHeader(Writer output) throws IOException {
-        output.write(S.s(R.string.habit_history_csv_004));
+        output.write("\uFEFF" + S.s(R.string.habit_history_csv_004) + "\r\n");
     }
 
     static void writeRow(Writer output, String day, String name, int level, Double amount, String unit)
