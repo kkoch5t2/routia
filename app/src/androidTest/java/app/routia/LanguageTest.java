@@ -7,7 +7,7 @@ import android.content.Intent;
 import org.json.JSONObject;
 import java.time.LocalDate;
 
-/** Device-language support: strings, outside text (notification channel), stored data and the English paid-report path. Runs only in the disposable QA app. */
+/** Language selection: strings, outside text (notification channel), stored data and the English paid-report path. Runs only in the disposable QA app. */
 final class LanguageTest {
     private int checks;
     private void check(boolean ok, String message) { checks++; if (!ok) throw new AssertionError(message); }
@@ -33,7 +33,8 @@ final class LanguageTest {
             check(!hasJapanese(channelEn) && !channelEn.equals(channelJa), "English channel name differs and has no Japanese");
             check(" min".equals(Ui.unit("分")) && " times".equals(Ui.unit("回")) && "pages".equals(Ui.unit("pages")), "English unit display keeps stored units canonical");
             check(Ui.dangerous("Delete record") && !Ui.dangerous("Save record"), "English danger words");
-            check("en".equals(S.s(R.string.locale_tag)) && "en".equals(S.locale().getLanguage()), "Displayed language tag and date locale agree");
+            check(!hasJapanese(AppLanguage.label(AppLanguage.SYSTEM)), "Follow-device label is English");
+            check("日本語".equals(AppLanguage.label(AppLanguage.JAPANESE)) && "English".equals(AppLanguage.label(AppLanguage.ENGLISH)), "Language names stay in their own language");
 
             // Outside-the-screen text follows the change: the notification channel is re-created with the new name.
             NotificationManager manager = context.getSystemService(NotificationManager.class);

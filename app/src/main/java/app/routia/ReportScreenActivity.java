@@ -6,6 +6,7 @@ import android.view.*;
 import android.widget.*;
 /** Shared full-screen chrome for the review and its configuration. */
 abstract class ReportScreenActivity extends Activity {
+    @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     final Activity activity=this;
     int dp(float value){return Ui.dp(this,value);}
     @Override public void onCreate(Bundle state){AppColors.applyTheme(this);super.onCreate(state);}
