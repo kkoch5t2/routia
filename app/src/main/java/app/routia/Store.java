@@ -210,7 +210,7 @@ public final class Store extends SQLiteOpenHelper {
      * Session completion and achievement update share one transaction.
      */
     public boolean completeTimedSession(long session,int seconds) {
-        if(seconds<=0||seconds>180*60)throw new IllegalArgumentException(S.s(R.string.store_007));
+        if(seconds<=0||seconds>FocusRules.MAX_STOPWATCH_SECONDS)throw new IllegalArgumentException(S.s(R.string.store_007));
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             long habitId;LocalDate day;
