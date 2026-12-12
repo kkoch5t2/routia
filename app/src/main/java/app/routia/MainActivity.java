@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
             ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(habits.size());progress.setProgress(done);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));summary.addView(progress,new LinearLayout.LayoutParams(-1,dp(7)));space(summary,12);
             sub(summary,all?S.s(R.string.main_activity_017):notify.length==0?S.s(R.string.main_activity_018):reminderStage>=2?S.s(R.string.main_activity_019):S.f(R.string.main_today_notice,Reminders.timesLabel(this)));
         }
-        if(Focus.exists(this)){LinearLayout f=card(content);long seconds=(Focus.remaining(this)+999)/1000;boolean paused=Focus.paused(this);f.addView(text(paused?S.s(R.string.main_activity_020):S.s(R.string.main_activity_021),19,INK,true));space(f,8);sub(f,S.f(R.string.main_timer_remaining,seconds/60,seconds%60,paused?S.s(R.string.main_activity_022):S.s(R.string.main_activity_023)));space(f,12);f.addView(button(paused?S.s(R.string.main_activity_024):S.s(R.string.main_activity_025),true,()->startActivity(new Intent(this,FocusActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));space(f,8);f.addView(button(S.s(R.string.main_activity_026),false,()->Ui.show(Ui.sheet(this,"TIMER",S.s(R.string.main_activity_027),S.s(R.string.main_activity_028),S.s(R.string.main_activity_029),()->{Focus.clear(this,true);render();}),this)));}
+        if(Focus.exists(this)){LinearLayout f=card(content);boolean watch=Focus.stopwatch(this),paused=Focus.paused(this);long ms=watch?Focus.elapsed(this):0,seconds=watch?ms/1000:(Focus.remaining(this)+999)/1000;f.addView(text(paused?S.s(R.string.main_activity_020):watch?S.s(R.string.timer_stopwatch_running):S.s(R.string.main_activity_021),19,INK,true));space(f,8);sub(f,S.f(watch?R.string.main_timer_elapsed:R.string.main_timer_remaining,seconds/60,seconds%60,paused?S.s(R.string.main_activity_022):S.s(R.string.main_activity_023)));if(paused){space(f,6);sub(f,S.s(R.string.timer_paused_discard));}space(f,12);f.addView(button(paused?S.s(R.string.main_activity_024):S.s(R.string.main_activity_025),true,()->startActivity(new Intent(this,FocusActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));if(watch&&paused){space(f,8);f.addView(button(S.s(R.string.timer_stopwatch_finish),false,()->Ui.show(Ui.sheet(this,"TIMER",S.s(R.string.timer_stopwatch_finish_title),S.f(R.string.timer_stopwatch_finish_message,FocusRules.clock(ms/1000)),S.s(R.string.timer_stopwatch_finish_ok),this::saveStopwatchHere),this)));}space(f,8);f.addView(button(S.s(R.string.main_activity_026),false,()->Ui.show(Ui.sheet(this,"TIMER",S.s(R.string.main_activity_027),watch?S.s(R.string.timer_stopwatch_cancel_message):S.s(R.string.main_activity_028),S.s(R.string.main_activity_029),()->{Focus.clear(this,true);render();}),this)));}
         if (habits.size() > 1) {
             content.addView(button(S.s(R.string.main_activity_030), false, todayHabitOrder::edit));
             space(content, 12);
@@ -328,13 +328,25 @@ public class MainActivity extends Activity {
         LocalDate day=LocalDate.now();Store.Entry entry=store.entry(h.id(),day);LinearLayout form=column();EditText note=input(form,S.s(R.string.main_activity_130),S.s(R.string.main_activity_131),entry.note(),1000);
         Dialog[] dialog={null};dialog[0]=formDialog("",S.s(R.string.main_activity_062),form,S.s(R.string.main_activity_132),()->{store.details(h.id(),day,null,note.getText().toString());HabitWidget.update(this);dialog[0].dismiss();render();});Ui.show(dialog[0],this);
     }
+    /** Finish a paused stopwatch from the home screen: record its elapsed time like a completed timer, or just close it when under a second. */
+    private void saveStopwatchHere(){
+        boolean saved=Focus.finishStopwatch(this);android.content.SharedPreferences p=Focus.prefs(this);long id=p.getLong("habit",-1);
+        boolean celebrate=p.getBoolean("celebrate",false),sameDay=LocalDate.now().toString().equals(p.getString("day",""));
+        Focus.clear(this,!saved);
+        if(saved)handleFocus(new Intent().putExtra("focusDone",id).putExtra("focusSameDay",sameDay).putExtra("focusCelebrate",celebrate));else render();
+    }
     private void startFocus(Store.Habit h){
         if(!store.metric(h.id()).kind().equals("time"))return;
         if(Focus.exists(this)){startActivity(new Intent(this,FocusActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;}
-        Store.Metric metric=store.metric(h.id());LinearLayout form=column();EditText minutes=numeric(form,S.s(R.string.main_activity_133),S.s(R.string.main_activity_134),Ui.number(metric.target()>0?Math.min(180,metric.target()):25));
-        sub(form,S.s(R.string.main_activity_135));space(form,14);
+        Store.Metric metric=store.metric(h.id());LinearLayout form=column();
+        form.addView(text(S.s(R.string.timer_mode_label),18,INK,true));space(form,12);RadioGroup modes=new RadioGroup(this);
+        RadioButton down=Ui.choice(this,S.s(R.string.timer_mode_countdown),S.s(R.string.timer_mode_countdown_desc)),up=Ui.choice(this,S.s(R.string.timer_mode_stopwatch),S.s(R.string.timer_mode_stopwatch_desc));
+        modes.addView(down);modes.addView(up);modes.check(down.getId());form.addView(modes);space(form,12);
+        LinearLayout minutesBox=column();form.addView(minutesBox);EditText minutes=numeric(minutesBox,S.s(R.string.main_activity_133),S.s(R.string.main_activity_134),Ui.number(metric.target()>0?Math.min(FocusRules.MAX_COUNTDOWN_MINUTES,metric.target()):25));
+        TextView modeHint=text(S.s(R.string.main_activity_135),13,MUTED,false);form.addView(modeHint);space(form,14);
+        modes.setOnCheckedChangeListener((group,id)->{boolean watch=id==up.getId();minutesBox.setVisibility(watch?View.GONE:View.VISIBLE);modeHint.setText(watch?S.s(R.string.timer_mode_stopwatch_hint):S.s(R.string.main_activity_135));});
         form.addView(button(S.s(R.string.main_activity_136),false,()->Ui.show(Ui.sheet(this,"",S.s(R.string.main_activity_137),S.s(R.string.main_activity_138),S.s(R.string.main_activity_139),null),this)));
-        Dialog[] dialog={null};dialog[0]=formDialog("",S.s(R.string.main_activity_140),form,S.s(R.string.main_activity_141),()->{double value=Inputs.number(minutes.getText().toString(),S.s(R.string.main_activity_142),1,180,true,false);Focus.start(this,h.id(),(int)value);dialog[0].dismiss();startActivity(new Intent(this,FocusActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));});Ui.show(dialog[0],this);
+        Dialog[] dialog={null};dialog[0]=formDialog("",S.s(R.string.main_activity_140),form,S.s(R.string.main_activity_141),()->{if(modes.getCheckedRadioButtonId()==up.getId()){Focus.startStopwatch(this,h.id());}else{double value=Inputs.number(minutes.getText().toString(),S.s(R.string.main_activity_142),1,FocusRules.MAX_COUNTDOWN_MINUTES,true,false);Focus.start(this,h.id(),(int)value);}dialog[0].dismiss();startActivity(new Intent(this,FocusActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));});Ui.show(dialog[0],this);
     }
     private Set<LocalDate> achieved(Store.Habit h){Set<LocalDate> days=new HashSet<>();for(Store.Entry e:store.entries(h.id(),h.created(),LocalDate.now()))days.add(e.day());return days;}
     private void slideChart(LinearLayout parent,View chart,int width,int height,boolean latest){

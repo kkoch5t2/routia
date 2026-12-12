@@ -274,7 +274,7 @@
     <string name="main_activity_135">完走すると分数を自動保存します。3秒長押しで一時停止できます。</string>
     <string name="main_activity_136">画面固定・一時停止の使い方</string>
     <string name="main_activity_137">集中タイマーの使い方</string>
-    <string name="main_activity_138">Androidの画面固定はOSの確認後に有効になります。固定中はホーム操作が制限されます。解除はAndroidの案内に従い、端末設定によってPIN入力が必要です。\n\n下のボタンを3秒長押しすると、残り時間を保存して一時停止します。休止中は計測せず、続きから再開できます。\n\n日付をまたぐ完走時間は開始日の達成に加算し、翌日の達成には加算しません。</string>
+    <string name="main_activity_138">Androidの画面固定はOSの確認後に有効になります。固定中はホーム操作が制限されます。解除はAndroidの案内に従い、端末設定によってPIN入力が必要です。\n\n下のボタンを3秒長押しすると、残り時間を保存して一時停止します。休止中は計測せず、続きから再開できます。\n\n日付をまたぐ完走時間は開始日の達成に加算し、翌日の達成には加算しません。\n\n「時間を計測する」を選ぶと、終了した時点の経過時間を保存します。一時停止したタイマーは、その日の終わり（0時）に破棄します。</string>
     <string name="main_activity_139">わかった</string>
     <string name="main_activity_140">集中タイマー</string>
     <string name="main_activity_141">計測を始める</string>
@@ -965,4 +965,19 @@
     <plurals name="widget_setup_placed">
         <item quantity="other">✅ ホーム画面に %1$d個 設置済み</item>
     </plurals>
+    <string name="timer_mode_label">タイマーの種類</string>
+    <string name="timer_mode_countdown">分数を決める</string>
+    <string name="timer_mode_countdown_desc">決めた分数で止まり、完走すると保存します</string>
+    <string name="timer_mode_stopwatch">時間を計測する</string>
+    <string name="timer_mode_stopwatch_desc">止めるまで経過時間を数え、終了した時点の時間を保存します</string>
+    <string name="timer_mode_stopwatch_hint">終了すると、経過した時間を保存します。3秒長押しで一時停止できます。</string>
+    <string name="main_timer_elapsed">経過 %1$d分 %2$d秒 · %3$s</string>
+    <string name="timer_stopwatch_running">⏱ 時間を計測中</string>
+    <string name="timer_paused_discard">一時停止したタイマーは、その日の終わり（0時）に破棄します。</string>
+    <string name="timer_stopwatch_finish">⏹ 終了して記録</string>
+    <string name="timer_stopwatch_finish_title">計測を終了して記録する？</string>
+    <string name="timer_stopwatch_finish_message">経過した %1$s を時間として保存します。日付をまたいだ場合は開始日の達成に加算します。</string>
+    <string name="timer_stopwatch_finish_ok">保存して終了</string>
+    <string name="timer_stopwatch_cancel_message">この回の計測を破棄します。保存済みの記録は残ります。</string>
+    <string name="timer_stopwatch_pause_message">経過時間を保存します。休止中の時間は加算せず、続きから再開できます。</string>
 </resources>

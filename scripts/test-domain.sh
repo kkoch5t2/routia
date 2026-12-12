@@ -53,3 +53,6 @@ java -cp build/domain-tests ReportApiErrorTest
 
 javac -d build/domain-tests tests/StringResourcesTest.java
 java -cp build/domain-tests StringResourcesTest
+
+javac -cp build/domain-tests -d build/domain-tests app/src/main/java/app/routia/FocusRules.java tests/FocusRulesTest.java
+java -cp build/domain-tests FocusRulesTest

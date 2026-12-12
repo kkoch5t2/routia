@@ -275,7 +275,7 @@
     <string name="main_activity_135">The minutes are saved automatically when you finish. Hold for 3 seconds to pause.</string>
     <string name="main_activity_136">How screen pinning and pausing work</string>
     <string name="main_activity_137">How the focus timer works</string>
-    <string name="main_activity_138">Android screen pinning turns on after the OS confirms it. While pinned, Home actions are limited. Release it as Android instructs; depending on device settings a PIN may be needed.\n\nHold the button below for 3 seconds to save the remaining time and pause. Nothing is measured while paused, and you can resume where you left off.\n\nA run that finishes after midnight is added to the day you started, not the next day.</string>
+    <string name="main_activity_138">Android screen pinning turns on after the OS confirms it. While pinned, Home actions are limited. Release it as Android instructs; depending on device settings a PIN may be needed.\n\nHold the button below for 3 seconds to save the remaining time and pause. Nothing is measured while paused, and you can resume where you left off.\n\nA run that finishes after midnight is added to the day you started, not the next day.\n\nWith "Measure the time", the elapsed time is saved when you finish. A paused timer is discarded at the end of the day (midnight).</string>
     <string name="main_activity_139">Got it</string>
     <string name="main_activity_140">Focus timer</string>
     <string name="main_activity_141">Start measuring</string>
@@ -978,4 +978,19 @@
         <item quantity="one">✅ %1$d placed on your Home screen</item>
         <item quantity="other">✅ %1$d placed on your Home screen</item>
     </plurals>
+    <string name="timer_mode_label">Timer type</string>
+    <string name="timer_mode_countdown">Set a time</string>
+    <string name="timer_mode_countdown_desc">Stops at the time you set and saves it when you finish</string>
+    <string name="timer_mode_stopwatch">Measure the time</string>
+    <string name="timer_mode_stopwatch_desc">Counts up until you stop it, then saves the elapsed time</string>
+    <string name="timer_mode_stopwatch_hint">Saves the elapsed time when you finish. Hold for 3 seconds to pause.</string>
+    <string name="main_timer_elapsed">%1$d min %2$d s elapsed · %3$s</string>
+    <string name="timer_stopwatch_running">⏱ Measuring time</string>
+    <string name="timer_paused_discard">A paused timer is discarded at the end of the day (midnight).</string>
+    <string name="timer_stopwatch_finish">⏹ Finish and save</string>
+    <string name="timer_stopwatch_finish_title">Finish and save this time?</string>
+    <string name="timer_stopwatch_finish_message">Saves %1$s elapsed. If it ran past midnight, it counts toward the day you started.</string>
+    <string name="timer_stopwatch_finish_ok">Save and finish</string>
+    <string name="timer_stopwatch_cancel_message">Discards this measurement. Saved records stay.</string>
+    <string name="timer_stopwatch_pause_message">Saves the elapsed time. Time while paused is not counted, and you can resume where you left off.</string>
 </resources>

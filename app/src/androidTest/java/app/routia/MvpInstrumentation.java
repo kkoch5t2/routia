@@ -47,7 +47,7 @@ public class MvpInstrumentation extends UiSmokeInstrumentation {
         if(focusStore){Bundle out=new Bundle();try{
             if(!Build.HARDWARE.contains("ranchu")&&!Build.HARDWARE.contains("goldfish"))throw new AssertionError("Emulator only");
             if(!getTargetContext().getPackageName().endsWith(".reportqa"))throw new AssertionError("Dedicated QA app only");
-            int count=new TicketStoreTest().run(getTargetContext());
+            int count=new TicketStoreTest().run(getTargetContext())+new FocusModesTest().run(getTargetContext());
             out.putString("stream","PASS "+count+" isolated ticket/midnight-timer assertions\n");finish(Activity.RESULT_OK,out);
         }catch(Throwable failure){android.util.Log.e("RoutiaQA","Midnight focus storage",failure);out.putString("stream","FAIL focus-store: "+failure);finish(Activity.RESULT_CANCELED,out);}return;}
         if(language){Bundle out=new Bundle();try{
