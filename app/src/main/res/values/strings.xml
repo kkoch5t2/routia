@@ -978,6 +978,9 @@
         <item quantity="one">✅ %1$d placed on your Home screen</item>
         <item quantity="other">✅ %1$d placed on your Home screen</item>
     </plurals>
+    <string name="timer_pin_label">Pin the screen while timing</string>
+    <string name="timer_pin_desc">On: asks Android to pin the screen when the timer starts, which limits Home actions. Off: the timer runs without pinning.</string>
+    <string name="timer_pin_off_status">Not pinned  ·  The timer is running.</string>
     <string name="timer_mode_label">Timer type</string>
     <string name="timer_mode_countdown">Set a time</string>
     <string name="timer_mode_countdown_desc">Stops at the time you set and saves it when you finish</string>

@@ -965,6 +965,9 @@
     <plurals name="widget_setup_placed">
         <item quantity="other">✅ ホーム画面に %1$d個 設置済み</item>
     </plurals>
+    <string name="timer_pin_label">計測中に画面を固定する</string>
+    <string name="timer_pin_desc">オンにすると、開始時にAndroidの画面固定を求め、ホーム操作を制限します。オフにすると、固定せずに計測します。</string>
+    <string name="timer_pin_off_status">画面固定なし  ·  タイマーは動いています。</string>
     <string name="timer_mode_label">タイマーの種類</string>
     <string name="timer_mode_countdown">分数を決める</string>
     <string name="timer_mode_countdown_desc">決めた分数で止まり、完走すると保存します</string>

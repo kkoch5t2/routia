@@ -65,6 +65,16 @@ final class FocusModesTest {
             check(Focus.complete(c)&&!Focus.complete(c),"A countdown still completes exactly once");
             check(s.entry(id,today).amount()==before+1,"Countdown still appends its minutes");
             Focus.clear(c,false);
+            // Screen pinning is a per-timer choice: the default and legacy sessions pin, an explicit off does not, and the choice is remembered.
+            boolean keptDefault=Focus.pinDefault(c);
+            Focus.start(c,id,1);check(Focus.pinned(c)&&Focus.pinDefault(c),"Default start pins");Focus.clear(c,true);
+            Focus.start(c,id,1,false);check(!Focus.pinned(c)&&!Focus.pinDefault(c),"A countdown can start without pinning, and the choice is remembered");
+            Focus.pause(c);Focus.resume(c);check(!Focus.pinned(c),"Pause and resume keep the choice");Focus.clear(c,true);
+            check(!Focus.pinDefault(c),"The remembered choice outlives the session");
+            Focus.startStopwatch(c,id,false);check(!Focus.pinned(c),"A stopwatch can start without pinning");Focus.clear(c,true);
+            Focus.startStopwatch(c,id,true);check(Focus.pinned(c)&&Focus.pinDefault(c),"A stopwatch can start with pinning");
+            p.edit().remove("pin").commit();check(Focus.pinned(c),"A session saved before the choice existed still pins");Focus.clear(c,true);
+            c.getSharedPreferences("focus_options",Context.MODE_PRIVATE).edit().putBoolean("pin",keptDefault).commit();
             return n;
         }finally{if(Focus.exists(c))Focus.clear(c,true);s.delete(id);}
     }

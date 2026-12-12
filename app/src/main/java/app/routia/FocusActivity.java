@@ -16,7 +16,7 @@ public class FocusActivity extends Activity {
         TextView brand=Ui.text(this,"ROUTIA  /  FOCUS",12,0xffD5E6CF,true);LinearLayout identity=new LinearLayout(this);identity.setGravity(Gravity.CENTER_VERTICAL);identity.addView(new Mascot(this,Mascot.FOCUS),new LinearLayout.LayoutParams(Ui.dp(this,58),Ui.dp(this,58)));identity.addView(brand);root.addView(identity);Ui.gap(root,20);
         Store.Habit h=Store.get(this).habit(Focus.prefs(this).getLong("habit",-1));TextView goal=Ui.text(this,h==null?S.s(R.string.focus_activity_001):h.goal(),24,Color.WHITE,true);goal.setGravity(Gravity.CENTER);root.addView(goal);Ui.gap(root,18);
         FrameLayout timer=new FrameLayout(this);ring=new Ring(this);timer.addView(ring,new FrameLayout.LayoutParams(-1,-1));clock=Ui.text(this,"00:00",58,Color.WHITE,true);clock.setGravity(Gravity.CENTER);timer.addView(clock,new FrameLayout.LayoutParams(-1,-1));root.addView(timer,new LinearLayout.LayoutParams(-1,0,1));Ui.gap(root,20);
-        status=Ui.text(this,S.s(R.string.focus_activity_002),13,0xffD1DFD0,false);status.setGravity(Gravity.CENTER);root.addView(status);Ui.gap(root,10);pinButton=Ui.button(this,S.s(R.string.focus_activity_003),false,this::requestPin);root.addView(pinButton,new LinearLayout.LayoutParams(-1,-2));Ui.gap(root,10);
+        status=Ui.text(this,S.s(Focus.pinned(this)?R.string.focus_activity_002:R.string.timer_pin_off_status),13,0xffD1DFD0,false);status.setGravity(Gravity.CENTER);root.addView(status);Ui.gap(root,10);pinButton=Ui.button(this,S.s(R.string.focus_activity_003),false,this::requestPin);root.addView(pinButton,new LinearLayout.LayoutParams(-1,-2));Ui.gap(root,10);
         if(Focus.stopwatch(this)){root.addView(Ui.button(this,S.s(R.string.timer_stopwatch_finish),true,this::confirmFinish),new LinearLayout.LayoutParams(-1,-2));Ui.gap(root,10);}
         HoldButton emergency=new HoldButton(this);root.addView(emergency,new LinearLayout.LayoutParams(-1,-2));
         if(Build.VERSION.SDK_INT>=30)getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
@@ -27,8 +27,8 @@ public class FocusActivity extends Activity {
     @Override public void onResume(){super.onResume();if(!Focus.exists(this)){ending=true;finish();return;}Focus.resume(this);handler.removeCallbacks(tick);handler.post(tick);
         
     }
-    private void requestPin(){if(Focus.done(this)||getSystemService(KeyguardManager.class).isKeyguardLocked())return;try{android.util.Log.i("RoutiaFocus","Screen pin request, task="+getTaskId());startLockTask();}catch(IllegalStateException|SecurityException e){android.util.Log.w("RoutiaFocus","Screen pin unavailable",e);status.setText(S.s(R.string.focus_activity_004));}}
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused&&!pinRequested&&!ending&&!Focus.done(this)){pinRequested=true;handler.postDelayed(this::requestPin,300);}}
+    private void requestPin(){if(!Focus.pinned(this)||Focus.done(this)||getSystemService(KeyguardManager.class).isKeyguardLocked())return;try{android.util.Log.i("RoutiaFocus","Screen pin request, task="+getTaskId());startLockTask();}catch(IllegalStateException|SecurityException e){android.util.Log.w("RoutiaFocus","Screen pin unavailable",e);status.setText(S.s(R.string.focus_activity_004));}}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused&&!pinRequested&&!ending&&Focus.pinned(this)&&!Focus.done(this)){pinRequested=true;handler.postDelayed(this::requestPin,300);}}
     @Override public void onPause(){handler.removeCallbacks(tick);handler.removeCallbacks(emergencyExit);super.onPause();}
     @Override public void onStop(){if(!ending&&!isChangingConfigurations()&&Focus.exists(this)){Focus.pause(this);pinRequested=false;}super.onStop();}
     @Override public void onDestroy(){handler.removeCallbacksAndMessages(null);super.onDestroy();}
@@ -38,6 +38,7 @@ public class FocusActivity extends Activity {
         if(Focus.stopwatch(this)){long ms=Focus.elapsed(this);clock.setTextSize(ms>=3600000?46:58);clock.setText(FocusRules.clock(ms/1000));ring.progress=(ms%60000)/60000f;ring.invalidate();}
         else{long remaining=Focus.remaining(this);if(remaining==0){finishTimer();return;}
         int secs=(int)Math.ceil(remaining/1000.0);clock.setText(String.format(Locale.ROOT,"%02d:%02d",secs/60,secs%60));ring.progress=1f-(float)remaining/(Focus.prefs(this).getInt("minutes",1)*60000f);ring.invalidate();}
+        if(!Focus.pinned(this)){pinButton.setVisibility(View.GONE);status.setText(S.s(R.string.timer_pin_off_status));return;}
         int pin=getSystemService(ActivityManager.class).getLockTaskModeState();if(pin!=ActivityManager.LOCK_TASK_MODE_NONE)hadPin=true;pinButton.setVisibility(pin==ActivityManager.LOCK_TASK_MODE_NONE?View.VISIBLE:View.GONE);
         status.setText(pin!=ActivityManager.LOCK_TASK_MODE_NONE?S.s(R.string.focus_activity_006):hadPin?S.s(R.string.focus_activity_007):S.s(R.string.focus_activity_008));
     }

@@ -43,6 +43,11 @@ public class FocusRulesTest {
         check(FocusRules.countdownElapsed(15,0)==15*60000L,"Finished countdown");
         check(FocusRules.countdownElapsed(15,99*60000L)==0,"Remaining above total clamps to zero");
 
+        // Screen pinning: sessions saved before the choice existed keep pinning; only an explicit off skips it.
+        check(FocusRules.pinned(null),"Legacy session pins");
+        check(FocusRules.pinned(true),"Pin on");
+        check(!FocusRules.pinned(false),"Pin off");
+
         // Clock text.
         check(FocusRules.clock(0).equals("00:00")&&FocusRules.clock(65).equals("01:05"),"Minutes and seconds");
         check(FocusRules.clock(3599).equals("59:59")&&FocusRules.clock(3600).equals("1:00:00")&&FocusRules.clock(3725).equals("1:02:05"),"Hours appear from one hour");

@@ -25,6 +25,8 @@ public final class FocusRules {
         try{day=LocalDate.parse(pausedDay);}catch(RuntimeException unreadable){return Expiry.STAMP;}
         return today.isAfter(day)?Expiry.DISCARD:Expiry.KEEP;
     }
+    /** Whether the session asks Android to pin the screen. Sessions saved before the choice existed (no value) keep pinning. */
+    public static boolean pinned(Boolean stored){return stored==null||stored;}
     /** Elapsed milliseconds of a stopwatch: the saved total, plus the running stretch since {@code since}. */
     public static long stopwatchElapsed(boolean paused,long saved,long since,long now){
         long base=Math.max(0,saved);

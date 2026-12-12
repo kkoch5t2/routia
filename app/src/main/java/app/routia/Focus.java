@@ -58,20 +58,27 @@ public final class Focus {
         if(stopwatch(p)){e.putLong("since",now).commit();return;}
         long left=remaining(c);e.putLong("end",now+left).commit();schedule(c,now+left);
     }
-    static void start(Context c,long habit,int minutes){
+    /** Whether the running session pins the screen. A session without the choice (older version) pins, as before. */
+    static boolean pinned(Context c){SharedPreferences p=prefs(c);return FocusRules.pinned(p.contains("pin")?p.getBoolean("pin",true):null);}
+    private static SharedPreferences options(Context c){return c.getSharedPreferences("focus_options",Context.MODE_PRIVATE);}
+    /** The last choice made in the start dialog. It is kept apart from the session, which is wiped when a timer ends. Default: pin. */
+    static boolean pinDefault(Context c){return options(c).getBoolean("pin",true);}
+    static void start(Context c,long habit,int minutes){start(c,habit,minutes,true);}
+    static void start(Context c,long habit,int minutes,boolean pin){
         if(!Store.get(c).metric(habit).kind().equals("time"))throw new IllegalArgumentException(S.s(R.string.focus_001));
         if(minutes<1||minutes>FocusRules.MAX_COUNTDOWN_MINUTES)throw new IllegalArgumentException(S.s(R.string.focus_002));
         if(exists(c))throw new IllegalArgumentException(S.s(R.string.focus_003));
         long session=Store.get(c).newSession(habit),now=SystemClock.elapsedRealtime();
-        prefs(c).edit().putLong("session",session).putString("mode",FocusRules.COUNTDOWN).putLong("habit",habit).putLong("start",now).putLong("end",now+minutes*60000L).putLong("left",minutes*60000L).putBoolean("paused",false).putInt("minutes",minutes).putInt("boot",boot(c)).putString("day",LocalDate.now().toString()).putString("seen",LocalDate.now().toString()).putBoolean("finished",false).commit();
+        prefs(c).edit().putLong("session",session).putString("mode",FocusRules.COUNTDOWN).putLong("habit",habit).putLong("start",now).putLong("end",now+minutes*60000L).putLong("left",minutes*60000L).putBoolean("paused",false).putInt("minutes",minutes).putInt("boot",boot(c)).putString("day",LocalDate.now().toString()).putString("seen",LocalDate.now().toString()).putBoolean("finished",false).putBoolean("pin",pin).commit();options(c).edit().putBoolean("pin",pin).apply();
         schedule(c,now+minutes*60000L);
     }
     /** Starts an open-ended stopwatch: no alarm, no set length. The user finishes it and the elapsed time is recorded. */
-    static void startStopwatch(Context c,long habit){
+    static void startStopwatch(Context c,long habit){startStopwatch(c,habit,true);}
+    static void startStopwatch(Context c,long habit,boolean pin){
         if(!Store.get(c).metric(habit).kind().equals("time"))throw new IllegalArgumentException(S.s(R.string.focus_001));
         if(exists(c))throw new IllegalArgumentException(S.s(R.string.focus_003));
         long session=Store.get(c).newSession(habit),now=SystemClock.elapsedRealtime();
-        prefs(c).edit().putLong("session",session).putString("mode",FocusRules.STOPWATCH).putLong("habit",habit).putLong("start",now).putLong("elapsed",0).putLong("since",now).putBoolean("paused",false).putInt("minutes",0).putInt("boot",boot(c)).putString("day",LocalDate.now().toString()).putString("seen",LocalDate.now().toString()).putBoolean("finished",false).commit();
+        prefs(c).edit().putLong("session",session).putString("mode",FocusRules.STOPWATCH).putLong("habit",habit).putLong("start",now).putLong("elapsed",0).putLong("since",now).putBoolean("paused",false).putInt("minutes",0).putInt("boot",boot(c)).putString("day",LocalDate.now().toString()).putString("seen",LocalDate.now().toString()).putBoolean("finished",false).putBoolean("pin",pin).commit();options(c).edit().putBoolean("pin",pin).apply();
     }
     private static void schedule(Context c,long end){
         AlarmManager am=c.getSystemService(AlarmManager.class);
